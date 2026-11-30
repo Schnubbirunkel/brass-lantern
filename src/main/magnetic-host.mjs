@@ -45,15 +45,31 @@ function titleCase(s) {
   return s.toLowerCase().replace(/[a-z][a-z']*/g, (w, i) => (i > 0 && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1)))
 }
 
+// Hint tree from the interpreter (see glue.c): [{id, topic, parent, items: [text], links: [id]}]
+function parseHints(text) {
+  const blocks = []
+  let b = null
+  for (const line of text.split('\n')) {
+    if (line[0] === 'B') {
+      const [id, type, parent] = line.slice(1).split('\t').map(Number)
+      b = { id, topic: type === 1, parent, items: [], links: [] }
+      blocks.push(b)
+    } else if (b && line[0] === 'E') b.items.push(line.slice(1).trim())
+    else if (b && line[0] === 'L') b.links.push(Number(line.slice(1)))
+  }
+  return blocks
+}
+
 export function runMagnetic({ wasmFile, storyPath, post, log }) {
   const shared = new SharedArrayBuffer(16 + 70000)
   const ctrl = new Int32Array(shared, 0, 4)
   const data = new Uint8Array(shared, 16)
   const gfx = companion(storyPath, '.gfx')
   const hnt = companion(storyPath, '.hnt')
-  log && log(`Magnetic: game ${storyPath}, pictures ${gfx || '(none)'}, hints ${hnt || '(none)'}`)
+  const snd = companion(storyPath, '.snd')
+  log && log(`Magnetic: game ${storyPath}, pictures ${gfx || '(none)'}, hints ${hnt || '(none)'}, music ${snd || '(none)'}`)
   const worker = new Worker(fileURLToPath(new URL('./magnetic-worker.mjs', import.meta.url)), {
-    workerData: { wasmFile, game: storyPath, gfx, hnt, shared },
+    workerData: { wasmFile, game: storyPath, gfx, hnt, snd, shared },
   })
   let picFails = 0
   // Magnetic Windows games (Wonderland, the Collection) start with pictures off; like the
@@ -75,6 +91,8 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
   let wantLine = false
   let special = null // {kind:'save'|'load', ...}
   let finished = false
+  let music // undefined: unchanged, null: stop, {midi, tempo}: play
+  let hints = null
 
   function answer(result, bytes) {
     if (bytes) data.set(bytes.subarray(0, data.length))
@@ -173,6 +191,9 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
       special.asked = true
       upd.specialinput = { type: 'fileref_prompt', filemode: special.kind === 'save' ? 'write' : 'read', filetype: 'save', gameid: path.basename(storyPath) }
     }
+    // Brass Lantern extensions to the GlkOte protocol
+    if (music !== undefined) { upd.music = music; music = undefined }
+    if (hints) { upd.hints = hints; hints = null }
     if (finished) upd.disable = true
     content = []
     statusDirty = false
@@ -211,6 +232,14 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
         break
       case 'save': special = { kind: 'save', data: Buffer.from(m.data) }; send(); break
       case 'load': special = { kind: 'load', size: m.size }; send(); break
+      case 'music':
+        music = m.midi ? { midi: Buffer.from(m.midi).toString('base64'), tempo: m.tempo } : null
+        if (wantLine) send()
+        break
+      case 'hints':
+        hints = parseHints(m.text)
+        if (wantLine) send()
+        break
       case 'info':
         autoGraphics = !!(gfx && m.gfxLoaded && m.version === 4)
         if (!gfx) {

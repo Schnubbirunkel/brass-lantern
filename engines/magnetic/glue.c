@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <stdio.h>
 #include "defs.h"
 
 #define IMPORT(name) __attribute__((import_module("host"), import_name(name)))
@@ -21,6 +22,8 @@ IMPORT("showpic") void h_showpic(int num, int mode, type8 *bitmap, int w, int h,
 IMPORT("save") int h_save(type8 *ptr, int size);
 IMPORT("load") int h_load(type8 *ptr, int size);
 IMPORT("fatal") void h_fatal(const char *txt);
+IMPORT("music") void h_music(type8 *midi, int length, int tempo);
+IMPORT("hints") void h_hints(const char *text, int length);
 IMPORT("picfail") void h_picfail(int num);
 IMPORT("info") void h_info(int gfx_loaded, int version);
 
@@ -30,8 +33,66 @@ void ms_statuschar(type8 c) { h_statuschar(c); }
 void ms_putchar(type8 c) { h_putchar(c); }
 void ms_flush(void) { h_flush(); }
 void ms_fatal(type8s *txt) { h_fatal(txt); ms_stop(); }
-type8 ms_showhints(struct ms_hint *hints) { return 0; }
-void ms_playmusic(type8 *midi_data, type32 length, type16 tempo) {}
+void ms_playmusic(type8 *midi_data, type32 length, type16 tempo) { h_music(midi_data, (int)length, tempo); }
+
+/* Hints: the tree from the .hnt file is serialised as text lines and shown by the host.
+   "B<block>\t<nodetype>\t<parent>" then one "E<text>" per element and, for topic
+   nodes (nodetype 1), one "L<block>" per element. */
+static char *hint_buf = 0;
+static int hint_len = 0, hint_cap = 0;
+static unsigned char hint_seen[512];
+
+static void hint_put(const char *s)
+{
+	int n = (int)strlen(s);
+	if (hint_len + n + 1 > hint_cap) {
+		int cap = hint_cap ? hint_cap * 2 : 65536;
+		while (cap < hint_len + n + 1) cap *= 2;
+		char *b = realloc(hint_buf, cap);
+		if (!b) return;
+		hint_buf = b; hint_cap = cap;
+	}
+	memcpy(hint_buf + hint_len, s, n);
+	hint_len += n;
+}
+
+static void hint_block(struct ms_hint *hints, int i)
+{
+	char line[80];
+	type8 *p;
+	int j;
+	if (i < 0 || i >= 512 || hint_seen[i]) return;
+	hint_seen[i] = 1;
+	snprintf(line, sizeof line, "B%d\t%d\t%d\n", i, hints[i].nodetype, hints[i].parent);
+	hint_put(line);
+	p = hints[i].content;
+	for (j = 0; j < hints[i].elcount && p; j++) {
+		char *t = (char *)p, *q;
+		hint_put("E");
+		for (q = t; *q; q++) if (*q == '\n' || *q == '\r') *q = ' ';
+		hint_put(t);
+		hint_put("\n");
+		p += strlen(t) + 1;
+	}
+	if (hints[i].nodetype == 1)
+		for (j = 0; j < hints[i].elcount && j < MAX_HITEMS; j++) {
+			snprintf(line, sizeof line, "L%d\n", hints[i].links[j]);
+			hint_put(line);
+		}
+	if (hints[i].nodetype == 1)
+		for (j = 0; j < hints[i].elcount && j < MAX_HITEMS; j++)
+			hint_block(hints, hints[i].links[j]);
+}
+
+type8 ms_showhints(struct ms_hint *hints)
+{
+	hint_len = 0;
+	memset(hint_seen, 0, sizeof hint_seen);
+	hint_block(hints, 0);
+	if (!hint_len) return 0;
+	h_hints(hint_buf, hint_len);
+	return 1;
+}
 
 static int equals_nocase(const char *a, const char *b)
 {
@@ -131,7 +192,8 @@ int main(int argc, char **argv)
 {
 	type8 gfx;
 	if (argc < 2) return 2;
-	gfx = ms_init(argv[1], argc > 2 && argv[2][0] ? argv[2] : 0, argc > 3 && argv[3][0] ? argv[3] : 0, 0);
+	gfx = ms_init(argv[1], argc > 2 && argv[2][0] ? argv[2] : 0, argc > 3 && argv[3][0] ? argv[3] : 0,
+		argc > 4 && argv[4][0] ? argv[4] : 0);
 	if (!gfx) {
 		h_fatal("This does not look like a Magnetic Scrolls game file.");
 		return 1;

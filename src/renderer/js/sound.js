@@ -5,6 +5,8 @@
 // Sound data comes from the Blorb file: AIFF (decoded here, Chromium can't),
 // Ogg Vorbis and MP3 (decoded by the browser).
 
+import { MidiPlayer } from './midi.js'
+
 // ---------- AIFF ----------
 
 function readExtended(b, o) {
@@ -244,6 +246,18 @@ export class SoundManager {
     }
   }
 
+  // MIDI music of Magnetic Scrolls games: {midi: base64, tempo} or null to stop
+  music(m) {
+    if (!m) { if (this.midi) this.midi.stop(); return }
+    this.ensure()
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {})
+    if (!this.midi) this.midi = new MidiPlayer(this.ctx, this.master)
+    const bin = atob(m.midi)
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    this.midi.play(bytes, m.tempo)
+  }
+
   notify(ev) {
     this.opts.send(ev)
   }
@@ -256,6 +270,8 @@ export class SoundManager {
   }
 
   destroy() {
+    if (this.midi) this.midi.destroy()
+    this.midi = null
     for (const ch of this.channels.values()) ch.destroy()
     this.channels.clear()
     this.cache.clear()

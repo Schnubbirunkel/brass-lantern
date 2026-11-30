@@ -871,3 +871,15 @@ body.crt #gameport { text-shadow: 0 0 var(--glow-r, 5px) var(--glow, rgba(255, 2
 .update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .about-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .about-version { font-size: 15px; font-weight: 700; }
+
+/* Hint browser (Magnetic Scrolls) */
+.hints { min-width: min(560px, 80vw); }
+.hints-path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 12px; font-size: 13px; opacity: .85; }
+.hints-crumb { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
+.hints-crumb:hover { text-decoration: underline; }
+.hints-here { font-weight: 600; }
+.hints-list { display: flex; flex-direction: column; gap: 6px; }
+.hints-topic { text-align: left; padding: 8px 12px; border: 1px solid var(--ui-border, rgba(0,0,0,.15)); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.hints-topic:hover { border-color: var(--accent); }
+.hints-hint { margin: 0; padding: 8px 12px; border-left: 3px solid var(--accent); animation: par-in 260ms ease-out both; }
+.hints-more, .hints-back { align-self: flex-start; margin-top: 6px; }

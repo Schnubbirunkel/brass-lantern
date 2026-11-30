@@ -205,6 +205,9 @@ export class Display {
       if (data.timer) this.timer = setInterval(() => { if (!this.waiting) this.send({ type: 'timer' }) }, data.timer)
     }
     if (data.schannels && this.opts.onSound) this.opts.onSound(data.schannels)
+    // Extensions used by the Magnetic Scrolls host: MIDI music and the hint browser
+    if (data.music !== undefined && this.opts.onMusic) this.opts.onMusic(data.music)
+    if (data.hints && this.opts.onHints) this.opts.onHints(data.hints)
     if (data.specialinput) this.handleSpecial(data.specialinput)
     if (data.disable) {
       this.disabled = true

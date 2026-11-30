@@ -234,6 +234,8 @@ async function setupGame(game) {
   state.display = new Display(port, {
     send: (ev) => api.sendEvent(ev),
     onSound: (schannels) => state.sound && state.sound.update(schannels),
+    onMusic: (m) => state.sound && state.sound.music(m),
+    onHints: (blocks) => showHints(blocks),
     onTurn: (turn) => onTurn(turn),
     onDisable: () => gameOver(),
     onError: (msg) => toast(T('Fehler: {msg}', { msg }), 6000),
@@ -395,6 +397,58 @@ async function fileref(spec) {
     await api.writeSaveMap(p, state.automap.snapshot())
   }
   return p
+}
+
+// Hint browser for Magnetic Scrolls games (.hnt files): topics lead to sub-topics,
+// a question reveals its hints one at a time.
+function showHints(blocks) {
+  const byId = new Map(blocks.map(b => [b.id, b]))
+  const body = h('div', 'hints')
+  const crumbs = h('div', 'hints-path')
+  const list = h('div', 'hints-list')
+  body.append(crumbs, list)
+  const path = []
+  const render = (block, title) => {
+    list.innerHTML = ''
+    crumbs.innerHTML = ''
+    path.forEach((p, i) => {
+      const a = h('button', 'hints-crumb', p.title)
+      a.addEventListener('click', () => { const target = path[i]; path.length = i; render(target.block, target.title) })
+      crumbs.append(a, h('span', 'hints-sep', '›'))
+    })
+    crumbs.appendChild(h('span', 'hints-here', title))
+    if (block.topic) {
+      block.items.forEach((item, i) => {
+        const next = byId.get(block.links[i])
+        if (!next) return
+        const b = h('button', 'hints-topic', item)
+        b.addEventListener('click', () => { path.push({ block, title }); render(next, item) })
+        list.appendChild(b)
+      })
+    } else {
+      let shown = 0
+      const more = h('button', 'btn primary hints-more', T('Nächster Hinweis'))
+      const step = () => {
+        if (shown < block.items.length) list.insertBefore(h('p', 'hints-hint', block.items[shown++]), more)
+        more.disabled = shown >= block.items.length
+        more.textContent = shown >= block.items.length ? T('Keine weiteren Hinweise') : T('Nächster Hinweis ({n} von {m})', { n: shown + 1, m: block.items.length })
+      }
+      more.addEventListener('click', step)
+      list.appendChild(more)
+      step()
+    }
+    if (path.length) {
+      const back = h('button', 'btn hints-back', T('Zurück'))
+      back.addEventListener('click', () => { const p = path.pop(); render(p.block, p.title) })
+      list.appendChild(back)
+    }
+  }
+  let root = byId.get(0) || blocks[0]
+  if (!root) return
+  // the tree starts with a single "Game" entry – open it right away
+  while (root.topic && root.links.length === 1 && byId.get(root.links[0])) root = byId.get(root.links[0])
+  render(root, T('Übersicht'))
+  openDialog(T('Hinweise'), body)
 }
 
 async function toggleMap(force) {

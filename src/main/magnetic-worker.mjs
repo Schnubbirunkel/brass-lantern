@@ -13,7 +13,7 @@ import zlib from 'node:zlib'
 import { WASI } from 'node:wasi'
 import { parentPort, workerData } from 'node:worker_threads'
 
-const { wasmFile, game, gfx, hnt, shared } = workerData
+const { wasmFile, game, gfx, hnt, snd, shared } = workerData
 const ctrl = new Int32Array(shared, 0, 4) // [state, length, result, unused]
 const data = new Uint8Array(shared, 16)
 
@@ -157,6 +157,12 @@ const host = {
     u8().set(data.subarray(0, size), ptr)
     return 0
   },
+  music(ptr, length, tempo) {
+    parentPort.postMessage({ t: 'music', midi: ptr && length ? u8().slice(ptr, ptr + length) : null, tempo })
+  },
+  hints(ptr, length) {
+    parentPort.postMessage({ t: 'hints', text: Buffer.from(u8().subarray(ptr, ptr + length)).toString('latin1') })
+  },
   info(gfxLoaded, version) {
     parentPort.postMessage({ t: 'info', gfxLoaded: !!gfxLoaded, version })
   },
@@ -176,7 +182,7 @@ const vm = (f) => (f ? `/game/${path.basename(f)}` : '')
 const wasi = new WASI({
   version: 'preview1',
   // companions are looked up in the game's own folder (magnetic-host.mjs)
-  args: ['magnetic', vm(game), vm(gfx), vm(hnt)],
+  args: ['magnetic', vm(game), vm(gfx), vm(hnt), vm(snd)],
   preopens: { '/game': dir },
   returnOnExit: true,
 })
