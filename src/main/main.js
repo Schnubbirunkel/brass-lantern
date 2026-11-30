@@ -183,6 +183,7 @@ function startGame(filePath) {
     if (host !== proc || !win) return
     if (msg.kind === 'update') win.webContents.send('game:update', msg.data)
     else if (msg.kind === 'exit') win.webContents.send('game:exit', { error: msg.error, log: msg.log })
+    else if (msg.kind === 'notice') win.webContents.send('game:notice', T(msg.key, msg.vars || {}))
     else if (msg.kind === 'log') {
       if (msg.error) console.error(`[${engine}]`, msg.text)
       win.webContents.send('game:log', msg.text)

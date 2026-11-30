@@ -1,7 +1,7 @@
 {
   "name": "brass-lantern",
   "productName": "Brass Lantern",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Interactive-Fiction-Interpreter mit Automapping für Windows, macOS und Linux",
   "main": "src/main/main.js",
   "author": {

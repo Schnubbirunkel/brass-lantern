@@ -157,6 +157,12 @@ const host = {
     u8().set(data.subarray(0, size), ptr)
     return 0
   },
+  info(gfxLoaded, version) {
+    parentPort.postMessage({ t: 'info', gfxLoaded: !!gfxLoaded, version })
+  },
+  picfail(num) {
+    parentPort.postMessage({ t: 'picfail', num })
+  },
   fatal(txt) {
     flush()
     parentPort.postMessage({ t: 'fatal', text: cstr(txt) })
@@ -169,7 +175,8 @@ const dir = path.dirname(game)
 const vm = (f) => (f ? `/game/${path.basename(f)}` : '')
 const wasi = new WASI({
   version: 'preview1',
-  args: ['magnetic', vm(game), gfx && path.dirname(gfx) === dir ? vm(gfx) : '', hnt && path.dirname(hnt) === dir ? vm(hnt) : ''],
+  // companions are looked up in the game's own folder (magnetic-host.mjs)
+  args: ['magnetic', vm(game), vm(gfx), vm(hnt)],
   preopens: { '/game': dir },
   returnOnExit: true,
 })

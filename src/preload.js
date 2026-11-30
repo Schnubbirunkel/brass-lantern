@@ -34,7 +34,7 @@ contextBridge.exposeInMainWorld('lantern', {
   platform: () => ipcRenderer.invoke('app:platform'),
   pathForFile: (file) => webUtils.getPathForFile(file),
   on: (channel, fn) => {
-    const allowed = ['game:update', 'game:exit', 'app:command', 'app:open-file', 'library:changed', 'game:log', 'update:available', 'update:progress']
+    const allowed = ['game:update', 'game:exit', 'app:command', 'app:open-file', 'library:changed', 'game:log', 'game:notice', 'update:available', 'update:progress']
     if (!allowed.includes(channel)) return
     ipcRenderer.on(channel, (_e, payload) => fn(payload))
   },

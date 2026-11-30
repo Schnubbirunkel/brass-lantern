@@ -273,6 +273,8 @@ function teardownGame() {
 }
 
 const engineLog = []
+api.on('game:notice', (text) => toast(text, 12000))
+
 api.on('game:log', (text) => {
   engineLog.push(String(text))
   if (engineLog.length > 8) engineLog.shift()

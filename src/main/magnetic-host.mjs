@@ -11,17 +11,31 @@ const STATUS = 1
 const TEXT = 2
 const PICTURE = 3
 
-// Companion files: same name with another extension, in any letter case
-function companion(file, exts) {
+// Companion files (pictures .gfx, hints .hnt) in the game's folder: same name in any letter
+// case; otherwise a name that starts like the game's ("pawn.mag" + "pawn-amiga.gfx",
+// "ccorrup.mag" + "corrupt.gfx"), or the only such file in the folder.
+function companion(file, ext) {
   const dir = path.dirname(file)
   const base = path.basename(file, path.extname(file)).toLowerCase()
   let names = []
   try { names = fs.readdirSync(dir) } catch { return '' }
-  for (const ext of exts) {
-    const hit = names.find(n => n.toLowerCase() === base + ext)
-    if (hit) return path.join(dir, hit)
-  }
-  return ''
+  const cands = names.filter(n => n.toLowerCase().endsWith(ext))
+  const stem = (n) => n.slice(0, -ext.length).toLowerCase()
+  const hit = cands.find(n => stem(n) === base)
+    || cands.find(n => stem(n).startsWith(base) || base.startsWith(stem(n)))
+    || cands.find(n => { const a = stem(n).replace(/^c(?=[a-z]{4})/, ''), b = base.replace(/^c(?=[a-z]{4})/, ''); return a.slice(0, 4) === b.slice(0, 4) })
+    || (cands.length === 1 ? cands[0] : null)
+  return hit ? path.join(dir, hit) : ''
+}
+
+function magic(file) {
+  try {
+    const fd = fs.openSync(file, 'r')
+    const b = Buffer.alloc(4)
+    fs.readSync(fd, b, 0, 4, 0)
+    fs.closeSync(fd)
+    return b.toString('latin1').replace(/[^\x20-\x7e]/g, '?')
+  } catch { return '' }
 }
 
 // The interpreter upper-cases the status bar ("WEST OF HOUSE"); show it like a room heading
@@ -35,15 +49,13 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
   const shared = new SharedArrayBuffer(16 + 70000)
   const ctrl = new Int32Array(shared, 0, 4)
   const data = new Uint8Array(shared, 16)
+  const gfx = companion(storyPath, '.gfx')
+  const hnt = companion(storyPath, '.hnt')
+  log && log(`Magnetic: game ${storyPath}, pictures ${gfx || '(none)'}, hints ${hnt || '(none)'}`)
   const worker = new Worker(fileURLToPath(new URL('./magnetic-worker.mjs', import.meta.url)), {
-    workerData: {
-      wasmFile,
-      game: storyPath,
-      gfx: companion(storyPath, ['.gfx']),
-      hnt: companion(storyPath, ['.hnt']),
-      shared,
-    },
+    workerData: { wasmFile, game: storyPath, gfx, hnt, shared },
   })
+  let picFails = 0
 
   let gen = 0
   let metrics = null
@@ -164,6 +176,18 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
         break
       case 'save': special = { kind: 'save', data: Buffer.from(m.data) }; send(); break
       case 'load': special = { kind: 'load', size: m.size }; send(); break
+      case 'info':
+        if (!gfx) {
+          post({ kind: 'notice', key: 'Keine Bilder: Neben {file} liegt keine .gfx-Datei. Lege die Grafikdatei des Spiels mit gleichem Namen in denselben Ordner.', vars: { file: path.basename(storyPath) } })
+        } else if (!m.gfxLoaded) {
+          const mg = magic(gfx)
+          log && log(`Magnetic: picture file ${gfx} not accepted (header ${mg})`, true)
+          post({ kind: 'notice', key: 'Keine Bilder: {gfx} passt nicht zu diesem Spiel oder hat ein unbekanntes Format (Kennung „{magic}“, erwartet „MaPi“ bzw. „MaP2“).', vars: { gfx: path.basename(gfx), magic: mg } })
+        }
+        break
+      case 'picfail':
+        if (gfx && ++picFails === 1) log && log(`Magnetic: picture ${m.num} could not be extracted`, true)
+        break
       case 'fatal':
         addText(`\n[${m.text}]\n`)
         log && log(m.text, true)

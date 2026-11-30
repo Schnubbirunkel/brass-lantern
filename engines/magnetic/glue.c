@@ -21,6 +21,8 @@ IMPORT("showpic") void h_showpic(int num, int mode, type8 *bitmap, int w, int h,
 IMPORT("save") int h_save(type8 *ptr, int size);
 IMPORT("load") int h_load(type8 *ptr, int size);
 IMPORT("fatal") void h_fatal(const char *txt);
+IMPORT("picfail") void h_picfail(int num);
+IMPORT("info") void h_info(int gfx_loaded, int version);
 
 type8 ms_load_file(type8s *name, type8 *ptr, type16 size) { return (type8)h_load(ptr, size); }
 type8 ms_save_file(type8s *name, type8 *ptr, type16 size) { return (type8)h_save(ptr, size); }
@@ -77,6 +79,7 @@ void ms_showpic(type32 c, type8 mode)
 	type16 w = 0, h = 0;
 	type8 animated = 0;
 	type8 *raw = mode ? ms_extract(c, &w, &h, pic_pal, &animated) : 0;
+	if (mode && !raw) h_picfail((int)c);
 	if (raw && w && h) {
 		free(base); free(off);
 		base = malloc((size_t)w * h);
@@ -133,6 +136,7 @@ int main(int argc, char **argv)
 		h_fatal("This does not look like a Magnetic Scrolls game file.");
 		return 1;
 	}
+	h_info(gfx == 2, ms_is_magwin() ? 4 : 0);
 	while (ms_rungame())
 		;
 	h_flush();

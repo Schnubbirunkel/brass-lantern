@@ -362,5 +362,7 @@
  "Windows, installiert": "Windows, installed",
  "Windows, portabel": "Windows, portable",
  "aus": "off",
- "Über Brass Lantern": "About Brass Lantern"
+ "Über Brass Lantern": "About Brass Lantern",
+ "Keine Bilder: Neben {file} liegt keine .gfx-Datei. Lege die Grafikdatei des Spiels mit gleichem Namen in denselben Ordner.": "No pictures: there is no .gfx file next to {file}. Put the game's picture file with the same name into the same folder.",
+ "Keine Bilder: {gfx} passt nicht zu diesem Spiel oder hat ein unbekanntes Format (Kennung „{magic}“, erwartet „MaPi“ bzw. „MaP2“).": "No pictures: {gfx} doesn't match this game or has an unknown format (header “{magic}”, expected “MaPi” or “MaP2”)."
 }
