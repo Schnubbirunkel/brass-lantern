@@ -56,6 +56,9 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
     workerData: { wasmFile, game: storyPath, gfx, hnt, shared },
   })
   let picFails = 0
+  // Magnetic Windows games (Wonderland, the Collection) start with pictures off; like the
+  // Windows version of Magnetic, "graphics on" is entered for the player at the first prompt
+  let autoGraphics = false
 
   let gen = 0
   let metrics = null
@@ -64,6 +67,7 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
   let lineStart = true
   let status = { left: '', right: '' }
   let statusDirty = true
+  let hasStatus = false
   let picture = null // {url, w, h}
   let pictureDirty = false
   let layoutDirty = true
@@ -80,19 +84,42 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
     Atomics.notify(ctrl, 0)
   }
 
-  // lineStart: the next text begins a new paragraph (the last one ended with a newline)
+  // lineStart: the next text begins a new paragraph (the last one ended with a newline).
+  // cur: the paragraph being written, so a finished line can still be restyled before sending.
+  let cur = null
   function addText(text) {
     const parts = text.replace(/\r/g, '').split('\n')
     parts.forEach((seg, i) => {
-      const run = seg ? [{ style: 'normal', text: seg }] : []
+      if (i > 0) closeLine()
       if (i === 0 && !lineStart) {
-        if (run.length) content.push({ append: true, content: run })
+        if (seg) {
+          const par = { append: true, content: [{ style: 'normal', text: seg }] }
+          content.push(par)
+          if (cur) cur.pars.push(par)
+          if (cur) cur.text += seg
+        }
         return
       }
       if (i === parts.length - 1 && !seg) { lineStart = true; return }
-      content.push(run.length ? { content: run } : {})
+      const par = seg ? { content: [{ style: 'normal', text: seg }] } : {}
+      content.push(par)
+      cur = { pars: [par], text: seg }
       lineStart = false
     })
+  }
+
+  // Room names are printed on a line of their own with a trailing space ("River Bank ").
+  // Show them as headings, which also lets the automap find rooms in games without a
+  // status bar (Magnetic Windows).
+  function closeLine() {
+    const c = cur
+    cur = null
+    if (!c || !c.pars.every(p => content.includes(p))) return
+    const t = c.text
+    if (!/^[A-Z0-9][^.!?:;,"]{0,38}[^.!?:;,"\s] $/.test(t)) return
+    const words = t.trim().split(/\s+/)
+    if (!words.every(w => /^[A-Z0-9(']/.test(w) || SMALL.has(w))) return
+    for (const p of c.pars) for (const r of p.content || []) r.style = 'subheader'
   }
 
   // ---------- layout ----------
@@ -101,8 +128,9 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
     const m = metrics
     const gridH = m.gridcharheight + 2 * m.gridmarginy
     const gw = Math.max(10, Math.floor((m.width - 2 * m.gridmarginx) / m.gridcharwidth))
-    const wins = [{ id: STATUS, type: 'grid', rock: 0, left: 0, top: 0, width: m.width, height: gridH, gridwidth: gw, gridheight: 1 }]
-    let top = gridH + (m.inspacingy || 0)
+    // Magnetic Windows games have no status bar
+    const wins = hasStatus ? [{ id: STATUS, type: 'grid', rock: 0, left: 0, top: 0, width: m.width, height: gridH, gridwidth: gw, gridheight: 1 }] : []
+    let top = hasStatus ? gridH + (m.inspacingy || 0) : 0
     if (picture) {
       const availW = m.width - 2 * m.graphicsmarginx
       const maxH = Math.max(80, Math.round(m.height * 0.45))
@@ -122,7 +150,7 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
     const { wins, gw } = layout()
     if (layoutDirty) { upd.windows = wins; statusDirty = true; pictureDirty = !!picture }
     const out = []
-    if (statusDirty) {
+    if (statusDirty && hasStatus) {
       const left = ` ${status.left}`
       const right = status.right ? `${status.right} ` : ''
       const pad = Math.max(2, gw - left.length - right.length)
@@ -156,7 +184,7 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
   worker.on('message', (m) => {
     switch (m.t) {
       case 'out': addText(m.text); break
-      case 'status': status = { left: titleCase(m.left), right: titleCase(m.right) }; statusDirty = true; break
+      case 'status': if (!hasStatus) layoutDirty = true; hasStatus = true; status = { left: titleCase(m.left), right: titleCase(m.right) }; statusDirty = true; break
       case 'pic':
         if (m.hide) {
           if (picture) { picture = null; layoutDirty = true }
@@ -170,6 +198,13 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
         }
         break
       case 'getline':
+        if (autoGraphics) {
+          autoGraphics = false
+          content.push({ append: true, content: [{ style: 'input', text: 'graphics on' }] })
+          lineStart = true
+          answer(0, Buffer.from('graphics on', 'latin1'))
+          break
+        }
         wantLine = true
         lineGen = gen + 1
         send()
@@ -177,6 +212,7 @@ export function runMagnetic({ wasmFile, storyPath, post, log }) {
       case 'save': special = { kind: 'save', data: Buffer.from(m.data) }; send(); break
       case 'load': special = { kind: 'load', size: m.size }; send(); break
       case 'info':
+        autoGraphics = !!(gfx && m.gfxLoaded && m.version === 4)
         if (!gfx) {
           post({ kind: 'notice', key: 'Keine Bilder: Neben {file} liegt keine .gfx-Datei. Lege die Grafikdatei des Spiels mit gleichem Namen in denselben Ordner.', vars: { file: path.basename(storyPath) } })
         } else if (!m.gfxLoaded) {
