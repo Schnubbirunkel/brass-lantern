@@ -1,7 +1,7 @@
 """Checks that every T('…') key has an English translation and lists German literals that are not translated."""
 import json, re, sys
 en = json.load(open('src/shared/en.json'))
-files = ['src/renderer/js/app.js', 'src/renderer/js/library.js', 'src/renderer/js/mapview.js', 'src/main/main.js', 'src/renderer/js/themes.js', 'src/renderer/js/automap.js']
+files = ['src/renderer/js/app.js', 'src/renderer/js/library.js', 'src/renderer/js/mapview.js', 'src/main/main.js', 'src/renderer/js/themes.js', 'src/renderer/js/automap.js', 'src/renderer/js/update.js', 'src/renderer/js/glkote.js']
 missing, untranslated = set(), []
 for f in files:
     s = open(f).read()

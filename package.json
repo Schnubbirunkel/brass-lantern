@@ -1,7 +1,7 @@
 {
   "name": "brass-lantern",
   "productName": "Brass Lantern",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Interactive-Fiction-Interpreter mit Automapping für Windows, macOS und Linux",
   "main": "src/main/main.js",
   "author": {
@@ -45,13 +45,17 @@
     },
     "files": [
       "src/**/*",
+      "engines/magnetic/magnetic.wasm",
       "package.json",
       "!src/**/*.map"
     ],
     "asarUnpack": [
       "node_modules/emglken/**",
       "src/main/engine-host.mjs",
-      "src/main/vmpath.mjs"
+      "src/main/vmpath.mjs",
+      "engines/magnetic/magnetic.wasm",
+      "src/main/magnetic-host.mjs",
+      "src/main/magnetic-worker.mjs"
     ],
     "fileAssociations": [
       {
@@ -70,7 +74,8 @@
           "gam",
           "t3",
           "hex",
-          "taf"
+          "taf",
+          "mag"
         ],
         "name": "Interactive Fiction",
         "description": "Interactive-Fiction-Story",

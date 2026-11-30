@@ -12,6 +12,15 @@ const ENGINES = {
   tads: { label: 'TADS', format: 'TADS' },
   hugo: { label: 'Hugo', format: 'Hugo' },
   scare: { label: 'SCARE', format: 'ADRIFT' },
+  magnetic: { label: 'Magnetic', format: 'Magnetic Scrolls' },
+}
+
+// File names of the Magnetic Scrolls games (as distributed by the Magnetic Scrolls Memorial)
+const MAGNETIC_TITLES = {
+  pawn: 'The Pawn', guild: 'The Guild of Thieves', jinxter: 'Jinxter', corrupt: 'Corruption',
+  fish: 'Fish!', myth: 'Myth', wonder: 'Wonderland', ccorrup: 'Corruption', ccorrupt: 'Corruption',
+  cfish: 'Fish!', cguild: 'The Guild of Thieves', cpawn: 'The Pawn', wonderland: 'Wonderland',
+  theguild: 'The Guild of Thieves', thepawn: 'The Pawn', corruption: 'Corruption',
 }
 
 const EXTENSIONS = [
@@ -20,6 +29,7 @@ const EXTENSIONS = [
   'gam', 't3',
   'hex',
   'taf',
+  'mag',
 ]
 
 function readChunks(buf) {
@@ -72,6 +82,7 @@ function detect(buf, filePath) {
   }
   const head = buf.toString('latin1', 0, 16)
   if (head.startsWith('Glul')) return { engine: 'glulxe' }
+  if (head.startsWith('MaSc')) return { engine: 'magnetic' }
   if (head.startsWith('TADS2 bin')) return { engine: 'tads' }
   if (head.startsWith('T3-image')) return { engine: 'tads' }
   if (/^z[1-8]$/.test(ext) || ext === 'dat') {
@@ -197,6 +208,10 @@ function inspect(filePath) {
   const info = detect(buf, filePath)
   const hash = crypto.createHash('sha1').update(buf).digest('hex')
   const meta = metadata(buf, filePath, info)
+  if (info.engine === 'magnetic') {
+    const t = MAGNETIC_TITLES[path.basename(filePath).replace(/\.[^.]+$/, '').toLowerCase()]
+    if (t) { meta.title = t; meta.author = 'Magnetic Scrolls' }
+  }
   return { engine: info.engine, hash, meta, size: buf.length, hasBlorb: !!info.blorb, ifids: ifids(buf, info, meta) }
 }
 

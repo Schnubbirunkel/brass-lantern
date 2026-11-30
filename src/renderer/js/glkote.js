@@ -1,5 +1,7 @@
 // Brass Lantern display layer: a GlkOte-protocol client rendering into the DOM.
 
+import { smoothInput } from './typing.js'
+
 const KEY_NAMES = {
   Enter: 'return', Backspace: 'delete', Delete: 'delete', Escape: 'escape', Tab: 'tab',
   ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
@@ -8,6 +10,15 @@ const KEY_NAMES = {
 for (let i = 1; i <= 12; i++) KEY_NAMES[`F${i}`] = `func${i}`
 
 const MAX_PARAGRAPHS = 2500
+
+function loadImage(url) {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = url
+  })
+}
 
 function el(tag, cls, text) {
   const e = document.createElement(tag)
@@ -102,7 +113,7 @@ export class Display {
   start() {
     this.metrics = this.measure()
     this.setCharWidthVar()
-    this.send({ type: 'init', support: ['timer', 'graphics', 'graphicswin', 'hyperlinks'], tzoffset: -new Date().getTimezoneOffset() })
+    this.send({ type: 'init', support: ['timer', 'graphics', 'graphicswin', 'hyperlinks', 'sounds'], tzoffset: -new Date().getTimezoneOffset() })
   }
 
   scheduleArrange() {
@@ -193,6 +204,7 @@ export class Display {
       this.timer = null
       if (data.timer) this.timer = setInterval(() => { if (!this.waiting) this.send({ type: 'timer' }) }, data.timer)
     }
+    if (data.schannels && this.opts.onSound) this.opts.onSound(data.schannels)
     if (data.specialinput) this.handleSpecial(data.specialinput)
     if (data.disable) {
       this.disabled = true
@@ -482,13 +494,16 @@ export class Display {
     }
     const isMain = win === this.mainWindow
     let firstNew = null
+    let newCount = 0
     for (const p of c.text || []) {
       const runs = this.normalizeContent(p.content)
       let par
       if (p.append && win.lastPar) {
         par = win.lastPar
       } else {
-        par = el('div', 'par')
+        par = el('div', 'par par-new')
+        if (newCount) par.style.animationDelay = `${Math.min(newCount * 16, 240)}ms`
+        newCount++
         win.inner.appendChild(par)
         win.lastPar = par
         if (!firstNew) firstNew = par
@@ -650,9 +665,17 @@ export class Display {
           ctx.fillStyle = op.color || win.color
           if (op.x === undefined) ctx.fillRect(0, 0, win.gw, win.gh)
           else ctx.fillRect(op.x, op.y, op.width, op.height)
+        } else if (op.special === 'clear') {
+          ctx.clearRect(0, 0, win.canvas.width, win.canvas.height)
         } else if (op.special === 'image') {
-          const blorb = this.opts.blorb()
-          const img = blorb && await blorb.image(op.image)
+          // op.url: pictures the host renders itself (Magnetic Scrolls)
+          let img
+          if (op.url) img = await loadImage(op.url)
+          else {
+            const blorb = this.opts.blorb()
+            img = blorb && await blorb.image(op.image)
+          }
+          ctx.imageSmoothingEnabled = !op.pixelated
           if (img) ctx.drawImage(img, op.x, op.y, op.width, op.height)
         }
       }
@@ -666,7 +689,7 @@ export class Display {
     for (const [id, inp] of this.inputs) {
       const n = keep.get(id)
       if (!n || n.type !== inp.type || n.gen !== inp.gen) {
-        if (inp.el) inp.el.remove()
+        if (inp.node || inp.el) (inp.node || inp.el).remove()
         if (inp.hint) inp.hint.remove()
         this.inputs.delete(id)
       }
@@ -680,8 +703,9 @@ export class Display {
       const existing = this.inputs.get(req.id)
       if (existing && existing.gen === req.gen && existing.type === req.type) {
         Object.assign(existing, { hyperlink: req.hyperlink, mouse: req.mouse })
-        if (existing.el && win.type === 'buffer' && win.lastPar && existing.el.parentNode !== win.lastPar) {
-          win.lastPar.appendChild(existing.el)
+        const node = existing.node || existing.el
+        if (node && win.type === 'buffer' && win.lastPar && node.parentNode !== win.lastPar) {
+          win.lastPar.appendChild(node)
           win.lastPar.classList.add('has-input')
         }
         continue
@@ -704,7 +728,8 @@ export class Display {
           }
           win.lastPar.classList.remove('empty')
           win.lastPar.classList.add('has-input')
-          win.lastPar.appendChild(input)
+          inp.node = smoothInput(input, this.opts.getSettings)
+          win.lastPar.appendChild(inp.node)
         } else if (win.type === 'grid') {
           input.classList.add('grid-input')
           input.style.left = `calc(${(req.xpos || 0) * this.metrics.gridcharwidth}px + var(--grid-pad-x))`
@@ -748,7 +773,7 @@ export class Display {
     if (text.trim() && this.opts.history) this.opts.history.push(text)
     this.historyPos = -1
     this.opts.onSubmit && this.opts.onSubmit(text)
-    inp.el.remove()
+    ;(inp.node || inp.el).remove()
     this.inputs.delete(id)
     this.send(ev)
     return true

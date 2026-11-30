@@ -198,6 +198,40 @@ body.map-hidden #mappanel, body.map-hidden #splitter { display: none; }
   line-height: inherit;
 }
 
+/* New game output fades in softly */
+.par-new { animation: par-in 260ms ease-out both; }
+@keyframes par-in { from { opacity: 0; transform: translateY(4px); } }
+
+/* Smooth typing: overlay caret that glides (see typing.js) */
+.par.has-input > span.smooth-input {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  min-width: 4em;
+  white-space: pre;
+}
+.smooth-input.active .line-input { caret-color: transparent; }
+.smooth-caret { display: none; }
+.smooth-input.active.focused .smooth-caret {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: calc(50% - .62em);
+  width: 2px;
+  height: 1.24em;
+  border-radius: 1px;
+  background: var(--caret, var(--input-fg));
+  pointer-events: none;
+  transition: transform 95ms cubic-bezier(.25, .8, .25, 1), width 95ms ease-out;
+  animation: caret-fade 1.1s ease-in-out .5s infinite;
+  will-change: transform;
+}
+.smooth-input.typing .smooth-caret { animation: none !important; opacity: 1; }
+.smooth-caret.hidden { visibility: hidden; }
+.smooth-caret[data-shape='underscore'] { top: auto; bottom: .08em; height: .16em; border-radius: 0; }
+.smooth-caret[data-shape='block'] { height: 1.15em; top: calc(50% - .58em); border-radius: 0; background: color-mix(in srgb, var(--caret, var(--input-fg)) 55%, transparent); }
+@keyframes caret-fade { 0%, 45% { opacity: 1; } 55%, 90% { opacity: 0; } 100% { opacity: 1; } }
+
 .char-hint {
   display: inline-block;
   width: .6em;
@@ -554,6 +588,23 @@ body.no-autocomplete #suggest { display: none; }
 .room-note { fill: var(--accent); font-size: 11px; }
 .room-marks { fill: var(--map-muted); font-size: 10px; pointer-events: none; }
 .room-here-dot { fill: var(--accent); stroke: var(--room-bg); stroke-width: 2; }
+.map-token-layer { pointer-events: none; }
+.map-token.hidden { display: none; }
+.map-token-halo { fill: var(--accent); opacity: .18; }
+
+/* ---- map animations ---- */
+.room-inner { transform-box: fill-box; transform-origin: center; }
+.map-new-room .room-inner { animation: room-in 380ms cubic-bezier(.2, .9, .3, 1.25) both; }
+@keyframes room-in { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: none; } }
+.map-new-edge { stroke-dasharray: 100; animation: edge-draw 420ms ease-out both; }
+.map-new-edge.io { animation: edge-fade 420ms ease-out both; }
+@keyframes edge-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes edge-fade { from { opacity: 0; } }
+.map-new-here .room-box { animation: here-in 480ms ease-out both; }
+@keyframes here-in { from { fill: var(--room-bg); } }
+.map-token-halo { animation: halo 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes halo { 0%, 100% { transform: scale(.85); opacity: .22; } 50% { transform: scale(1.25); opacity: .08; } }
+body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
 .map-room:hover .room-box { filter: brightness(1.05); }
 
 .map-empty {
@@ -806,3 +857,17 @@ body.crt #gameport { text-shadow: 0 0 var(--glow-r, 5px) var(--glow, rgba(255, 2
 /* Half star: a filled star clipped to its left half over an empty one */
 .star-half { position: relative; display: inline-block; }
 .star-half::before { content: '★'; position: absolute; left: 0; top: 0; width: 50%; overflow: hidden; }
+
+/* Update dialog */
+.update-versions { opacity: .75; margin-top: 0; }
+.update-notes { max-height: 40vh; overflow-y: auto; padding: 4px 12px; border: 1px solid var(--chrome-border); border-radius: var(--btn-radius, 6px); background: var(--input-bg, transparent); line-height: 1.5; }
+.update-notes h4 { margin: 10px 0 4px; font-size: 14px; }
+.update-notes ul { margin: 4px 0 8px; padding-left: 20px; }
+.update-notes li { margin: 3px 0; }
+.update-notes code { font-family: var(--font-mono); font-size: .92em; }
+.update-progress { height: 8px; margin: 14px 0 4px; border-radius: 8px; background: var(--chrome-border); overflow: hidden; }
+.update-progress-fill { height: 100%; width: 0; background: var(--accent); border-radius: 8px; transition: width .2s ease; }
+.update-status { min-height: 1.3em; font-size: 12px; opacity: .8; }
+.update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.about-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.about-version { font-size: 15px; font-weight: 700; }

@@ -3,10 +3,12 @@ import { t as T, setLang, getLang, locale } from './i18n.js'
 
 import { Display } from './glkote.js'
 import { Blorb } from './blorb.js'
+import { SoundManager } from './sound.js'
 import { Automap, parseDirection, commandFor } from './automap.js'
 import { MapView } from './mapview.js'
 import { THEMES, CRT_THEMES, FONT_CHOICES } from './themes.js'
 import { LibraryView } from './library.js'
+import { Updater } from './update.js'
 
 const api = window.lantern
 const $ = (s) => document.querySelector(s)
@@ -49,6 +51,7 @@ function toast(msg, ms = 2600) {
 async function updateSettings(patch) {
   state.settings = await api.setSettings(patch)
   applySettings()
+  if (state.sound && 'soundVolume' in patch) state.sound.setVolume(state.settings.soundVolume)
 }
 
 // ---------------------------------------------------------------- language
@@ -102,6 +105,7 @@ function applySettings() {
   b.classList.toggle('map-hidden', !s.mapVisible)
   b.classList.toggle('map-left', s.mapSide === 'left')
   b.classList.toggle('port-unlimited', !s.lineWidth)
+  b.classList.toggle('no-anim', s.animations === false)
   const st = b.style
   st.setProperty('--map-width', `${s.mapWidth}px`)
   if (s.lineWidth) st.setProperty('--port-maxwidth', `calc(${s.lineWidth}em + 2 * var(--buf-pad-x))`)
@@ -221,8 +225,15 @@ async function setupGame(game) {
 
   const port = $('#gameport')
   port.innerHTML = ''
+  state.sound = new SoundManager({
+    blorb: () => state.blorb,
+    send: (ev) => state.display && state.display.send(ev),
+    getVolume: () => state.settings.soundVolume ?? 80,
+    onError: (msg) => console.warn(msg),
+  })
   state.display = new Display(port, {
     send: (ev) => api.sendEvent(ev),
+    onSound: (schannels) => state.sound && state.sound.update(schannels),
     onTurn: (turn) => onTurn(turn),
     onDisable: () => gameOver(),
     onError: (msg) => toast(T('Fehler: {msg}', { msg }), 6000),
@@ -250,6 +261,8 @@ async function setupGame(game) {
 }
 
 function teardownGame() {
+  if (state.sound) state.sound.destroy()
+  state.sound = null
   if (state.display) state.display.destroy()
   state.display = null
   if (state.blorb) state.blorb.dispose()
@@ -700,6 +713,10 @@ function showSettings() {
   body.appendChild(row(T('Spielfarben erlauben'), checkbox(s.gameColors, (v) => updateSettings({ gameColors: v })), T('Wenn das Spiel eigene Farben setzt, werden diese verwendet (wirkt ab dem nächsten Text).')))
   body.appendChild(row(T('Sanftes Scrollen'), checkbox(s.smoothScroll, (v) => updateSettings({ smoothScroll: v }))))
   body.appendChild(row(T('Autovervollständigung'), checkbox(s.autocomplete, (v) => updateSettings({ autocomplete: v })), T('Wörter aus dem Spieltext vorschlagen; Tab vervollständigt.')))
+  body.appendChild(row(T('Animationen'), checkbox(s.animations !== false, (v) => updateSettings({ animations: v })), T('Weiches Schreiben mit gleitendem Cursor, Kamerafahrten auf der Karte und sanfte Übergänge.')))
+
+  body.appendChild(h('h3', '', T('Ton')))
+  body.appendChild(row(T('Lautstärke der Spiele'), range(0, 100, 5, s.soundVolume ?? 80, (v) => (v ? `${v} %` : T('aus')), (v) => updateSettings({ soundVolume: v })), T('Für Spiele mit Musik oder Geräuschen (Blorb-Dateien mit AIFF, Ogg oder MP3).')))
 
   body.appendChild(h('h3', '', T('Bibliothek')))
   const folders = s.libraryFolders || []
@@ -717,6 +734,21 @@ function showSettings() {
 
   body.appendChild(h('h3', '', 'Interpreter'))
   body.appendChild(row(T('Glulx-Interpreter'), select([['glulxe', T('Glulxe (Referenz)')], ['git', T('Git (schneller)')]], s.glulxEngine, (v) => updateSettings({ glulxEngine: v })), T('Gilt ab dem nächsten Start eines Glulx-Spiels.')))
+
+  body.appendChild(h('h3', '', T('Über Brass Lantern')))
+  const about = h('div', 'about-row')
+  const ver = h('span', 'about-version', 'Brass Lantern')
+  const kind = h('span', 'info-muted')
+  const check = h('button', 'btn', T('Nach Updates suchen'))
+  check.addEventListener('click', () => updater.check())
+  about.append(ver, kind, check)
+  body.appendChild(row(T('Version'), about))
+  body.appendChild(row(T('Automatisch nach Updates suchen'), checkbox(s.updateCheck !== false, (v) => updateSettings({ updateCheck: v })), T('Beim Start wird auf GitHub nachgesehen, ob es eine neue Version gibt.')))
+  api.appInfo().then((info) => {
+    ver.textContent = `Brass Lantern ${info.version}`
+    const kinds = { 'win-installer': T('Windows, installiert'), 'win-portable': T('Windows, portabel'), mac: 'macOS', appimage: 'Linux AppImage', deb: T('Linux-Paket (.deb)') }
+    kind.textContent = `${kinds[info.install] || info.platform} · ${info.arch} · Electron ${info.electron}`
+  })
   openDialog(T('Einstellungen'), body)
 }
 
@@ -740,7 +772,7 @@ function showHelp() {
   const body = h('div')
   const p = (t) => body.appendChild(h('p', 'help-p', t))
   body.appendChild(h('h3', '', T('Spielen')))
-  p(T('Tippe Befehle wie „schau“, „nimm lampe“ oder „norden“ und drücke Enter. Brass Lantern versteht Z-Code, Glulx, TADS 2/3, Hugo und ADRIFT 4 – auch als Blorb mit Bildern.'))
+  p(T('Tippe Befehle wie „schau“, „nimm lampe“ oder „norden“ und drücke Enter. Brass Lantern versteht Z-Code, Glulx, TADS 2/3, Hugo, ADRIFT 4 und Magnetic Scrolls (.mag, Bilder aus der .gfx-Datei daneben) – auch als Blorb mit Bildern und Ton.'))
   const t1 = h('table', 'help-table')
   const rows = [
     ['↑ / ↓', T('Frühere Befehle')],
@@ -797,6 +829,7 @@ async function command(cmd, value) {
     case 'style': showStyles(); break
     case 'settings': showSettings(); break
     case 'help': showHelp(); break
+    case 'check-update': updater.check(); break
     case 'theme': setTheme(value); break
     case 'crt': updateSettings({ crt: value }); break
     case 'type': typeCommand(value); break
@@ -879,6 +912,8 @@ function wireUi() {
     sp.addEventListener('pointerup', up)
   })
 }
+
+const updater = new Updater({ openDialog, closeDialog, toast: (m, ms) => toast(m, ms) })
 
 async function init() {
   state.settings = await api.getSettings()

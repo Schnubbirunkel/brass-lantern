@@ -1,0 +1,47 @@
+// Magnetic Scrolls interpreter with a hand-made test program (test/fixtures/magtest.mag):
+// text, status bar → automap, line input, undo, save/restore, quit.
+export default async function ({ app, page, out, root, sleep }) {
+  await app.evaluate(({ ipcMain }) => { ipcMain.removeHandler('game:fileref'); ipcMain.handle('game:fileref', () => '/tmp/bl-mag.sav') })
+  try { (await import('node:fs')).unlinkSync('/tmp/bl-mag.sav') } catch {}
+  const type = async (cmd, wait = 400) => {
+    await page.waitForSelector('.line-input', { timeout: 8000 })
+    await page.fill('.line-input', cmd)
+    await page.press('.line-input', 'Enter')
+    await sleep(wait)
+  }
+  const text = () => page.evaluate(() => document.querySelector('.win-buffer.main').innerText)
+  const status = () => page.evaluate(() => document.querySelector('.win-grid').innerText.replace(/\s+/g, ' ').trim())
+  await page.evaluate((p) => window.__lantern.openStory(p), `${root}/test/fixtures/magtest.mag`)
+  await page.waitForSelector('.line-input', { timeout: 10000 })
+  await sleep(500)
+  console.log('status:', await status())
+  await type('n')
+  console.log('status after n:', await status())
+  await type('w')
+  await type('look')
+  await type('s', 900)
+  const saved = (await import('node:fs')).existsSync('/tmp/bl-mag.sav')
+  await type('n')
+  await type('r', 900)
+  await type('undo')
+  const pic = await page.evaluate(() => { const c = document.querySelector('.win-graphics canvas'); if (!c) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return { w: c.width, h: c.height, painted: n } })
+  console.log('picture:', pic)
+  if (!pic || pic.painted < 1000) throw new Error('picture missing')
+  await page.screenshot({ path: `${out}/magnetic-pic.png` })
+  await type('p')
+  const gone = await page.evaluate(() => !document.querySelector('.win-graphics'))
+  console.log('picture hidden:', gone)
+  if (!gone) throw new Error('picture not hidden')
+  await page.screenshot({ path: `${out}/magnetic.png` })
+  const t = await text()
+  console.log(t)
+  const rooms = await page.evaluate(() => window.__lantern.state.automap.list().map(r => r.name))
+  console.log('rooms:', rooms)
+  const fails = []
+  if (!/(West|North) Room +Score: 5/.test(await status())) fails.push('status bar')
+  if (!t.includes('North Room') || !t.includes('Nothing happens.')) fails.push('text')
+  if (rooms.length < 2) fails.push('automap')
+  if (!saved || !t.includes('Saved.') || !t.includes('Restored.')) fails.push('save/restore')
+  if (fails.length) throw new Error('magnetic: ' + fails.join(', '))
+  console.log('magnetic ok')
+}

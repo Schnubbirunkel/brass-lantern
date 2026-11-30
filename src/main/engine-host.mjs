@@ -80,9 +80,12 @@ class HostGlkOte {
 const GlkOte = new HostGlkOte()
 const Dialog = new HostDialog()
 
+let magnetic = null
 port.on('message', (e) => {
   const msg = e.data
-  if (msg && msg.kind === 'event') GlkOte.event(msg.event)
+  if (!msg || msg.kind !== 'event') return
+  if (magnetic) magnetic.event(msg.event)
+  else GlkOte.event(msg.event)
 })
 
 // Last error lines of the interpreter, shown to the user if it stops unexpectedly
@@ -101,6 +104,17 @@ process.on('uncaughtException', finished)
 
 try {
   fs.mkdirSync(dataDir, { recursive: true })
+  if (engineFile.endsWith('magnetic.wasm')) {
+    // Magnetic Scrolls: own interpreter core, see magnetic-host.mjs
+    const { runMagnetic } = await import('./magnetic-host.mjs')
+    magnetic = runMagnetic({
+      wasmFile: engineFile,
+      storyPath,
+      post,
+      log: (text, error) => post({ kind: 'log', text, error }),
+    })
+    post({ kind: 'started' })
+  } else {
   const mod = await import(pathToFileURL(engineFile).href)
   const vm = await mod.default({
     print: (s) => {
@@ -116,6 +130,7 @@ try {
   })
   vm.start({ arguments: [toVm(osPath(storyPath))], Dialog, GlkOte })
   post({ kind: 'started' })
+  }
 } catch (err) {
   finished(err)
 }

@@ -8,5 +8,15 @@ cp -n test/fixtures/advent.z5 test/fixtures/advent.ulx test/stories/ 2>/dev/null
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/smoke.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/savemap.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/dragstatus.mjs
+xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/sound.mjs
+xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/anim.mjs
+xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/magnetic.mjs
+node test/update-mock.mjs & MOCK=$!
+trap 'kill $MOCK 2>/dev/null' EXIT
+sleep 0.5
+FAKE_APPIMAGE=$(mktemp)
+LANTERN_UPDATE_URL=http://127.0.0.1:18735/releases/latest LANTERN_UPDATE_TEST=1 LANTERN_UPDATE_DELAY=500 APPIMAGE=$FAKE_APPIMAGE \
+  xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/update.mjs
+rm -f "$FAKE_APPIMAGE"
 LANTERN_FAKE_WIN=/ xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/winpaths-ci.mjs
 echo "All tests passed."

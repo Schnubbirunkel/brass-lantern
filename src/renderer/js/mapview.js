@@ -44,6 +44,13 @@ function wrap(name, max = 17) {
   return lines.map(l => (l.length > max + 2 ? l.slice(0, max + 1) + '…' : l))
 }
 
+const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
+
+export function animationsOn(settings) {
+  if (settings && settings.animations === false) return false
+  return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+}
+
 export class MapView {
   constructor(root, opts) {
     this.root = root
@@ -105,6 +112,12 @@ export class MapView {
     this.gridRect = svg('rect', { x: -50000, y: -50000, width: 100000, height: 100000, fill: 'url(#mapgrid)', class: 'map-gridrect' }, this.world)
     this.edgeLayer = svg('g', { class: 'map-edges' }, this.world)
     this.roomLayer = svg('g', { class: 'map-rooms' }, this.world)
+    // The player marker lives in its own layer so it can glide between rooms
+    this.tokenLayer = svg('g', { class: 'map-token-layer' }, this.world)
+    this.token = svg('g', { class: 'map-token hidden' }, this.tokenLayer)
+    svg('circle', { r: 11, class: 'map-token-halo' }, this.token)
+    svg('circle', { r: 6, class: 'room-here-dot' }, this.token)
+    this.known = null
     this.stage.appendChild(this.svg)
     this.emptyEl = h('div', 'map-empty', T('Noch keine Räume entdeckt.\nBewege dich mit Richtungsbefehlen (n, s, o/e, w, hoch, runter …) – die Karte zeichnet sich von selbst.'))
     this.stage.appendChild(this.emptyEl)
@@ -205,6 +218,12 @@ export class MapView {
     this.levelEl.textContent = levels.length > 1 || z !== 0 ? T('Ebene {n}', { n: `${z > 0 ? '+' : ''}${z}` }) : T('Ebene 0')
     this.edgeLayer.innerHTML = ''
     this.roomLayer.innerHTML = ''
+    const anim = animationsOn(this.opts.getSettings && this.opts.getSettings())
+    // Only rooms and passages discovered since the last render on the same level animate in
+    const fresh = this.known && this.known.map === map && this.known.z === z && anim
+    const prev = fresh ? this.known : null
+    this.known = { map, z, rooms: new Set(), edges: new Set(), here: cur ? cur.id : null }
+    this.prevKnown = prev
     const rooms = map.list()
     this.emptyEl.style.display = rooms.length ? 'none' : ''
     const onLevel = rooms.filter(r => r.z === z)
@@ -224,15 +243,51 @@ export class MapView {
         const back = OPPOSITE[d] && t.exits[OPPOSITE[d]] && t.exits[OPPOSITE[d]].to === r.id
         if (back && drawn.has(key)) continue
         drawn.add(key)
-        this.drawEdge(r, d, t, back ? OPPOSITE[d] : null, !back)
+        const edge = this.drawEdge(r, d, t, back ? OPPOSITE[d] : null, !back)
+        this.known.edges.add(key)
+        if (prev && !prev.edges.has(key) && edge) edge.classList.add('map-new-edge')
       }
     }
-    for (const r of onLevel) this.drawRoom(r, cur)
+    for (const r of onLevel) {
+      const g = this.drawRoom(r, cur)
+      this.known.rooms.add(r.id)
+      if (prev && !prev.rooms.has(r.id)) g.classList.add('map-new-room')
+      if (prev && cur && cur.id === r.id && prev.here !== r.id) g.classList.add('map-new-here')
+    }
+    this.placeToken(cur && cur.z === z ? cur : null, prev && prev.here ? map.room(prev.here) : null, anim)
     this.updateCompass()
     this.renderInfo()
     if (!this.listEl.classList.contains('hidden')) this.renderList()
-    if (opts.center) this.center(false)
-    this.applyTransform()
+    if (opts.center && cur) {
+      this.followZ = true
+      this.centerOn(cur, anim, 420)
+    } else this.applyTransform()
+  }
+
+  // Moves the player marker to the current room; glides from the previous one
+  placeToken(room, from, anim) {
+    cancelAnimationFrame(this.tokenAnim)
+    if (!room) { this.token.classList.add('hidden'); return }
+    this.token.classList.remove('hidden')
+    const at = (x, y, s = 1) => this.token.setAttribute('transform', `translate(${x} ${y}) scale(${s})`)
+    const [tx, ty] = this.pos(room)
+    const ex = tx - BOX_W / 2 + 2, ey = ty + BOX_H / 2 - 2
+    if (!anim || !from || from.id === room.id || from.z !== room.z) { at(ex, ey); return }
+    const [fx0, fy0] = this.pos(from)
+    const sx = fx0 - BOX_W / 2 + 2, sy = fy0 + BOX_H / 2 - 2
+    const dist = Math.hypot(ex - sx, ey - sy)
+    const dur = Math.min(520, 260 + dist * 0.35)
+    const lift = Math.min(28, dist * 0.18) // a little hop
+    const t0 = performance.now()
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / dur)
+      const e = easeInOut(k)
+      const hop = Math.sin(Math.PI * k)
+      at(sx + (ex - sx) * e, sy + (ey - sy) * e - lift * hop, 1 + 0.25 * hop)
+      if (k < 1) this.tokenAnim = requestAnimationFrame(step)
+    }
+    at(sx, sy)
+    this.tokenAnim = requestAnimationFrame(step)
   }
 
   drawEdge(r, d, t, backDir, oneWay) {
@@ -262,11 +317,13 @@ export class MapView {
     if (r.exits[d] && r.exits[d].assumed) cls.push('assumed')
     const p = svg('path', { d: path, class: cls.join(' ') }, this.edgeLayer)
     if (oneWay) p.setAttribute('marker-end', 'url(#arrow)')
+    if (!io) p.setAttribute('pathLength', '100')
     if (io) {
       const mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2
       const lbl = svg('text', { x: mx, y: my - 4, class: 'map-edge-label' }, this.edgeLayer)
       lbl.textContent = d === 'in' ? T('rein') : T('raus')
     }
+    return p
   }
 
   drawStub(r, d, t) {
@@ -283,11 +340,13 @@ export class MapView {
 
   drawRoom(r, cur) {
     const [cx, cy] = this.pos(r)
-    const g = svg('g', { class: 'map-room', transform: `translate(${cx} ${cy})` }, this.roomLayer)
+    let g = svg('g', { class: 'map-room', transform: `translate(${cx} ${cy})` }, this.roomLayer)
     g.dataset.id = r.id
     if (cur && cur.id === r.id) g.classList.add('here')
     if (this.selected === r.id) g.classList.add('selected')
     if (!r.visits) g.classList.add('unvisited')
+    const outer = g
+    g = svg('g', { class: 'room-inner' }, outer)
     svg('rect', { x: -BOX_W / 2 + 3, y: -BOX_H / 2 + 3, width: BOX_W, height: BOX_H, class: 'room-shadow' }, g)
     svg('rect', { x: -BOX_W / 2, y: -BOX_H / 2, width: BOX_W, height: BOX_H, class: 'room-box' }, g)
     const lines = wrap(r.name)
@@ -311,10 +370,8 @@ export class MapView {
       const m = svg('text', { x: BOX_W / 2 - 5, y: -BOX_H / 2 + 12, class: 'room-marks', 'text-anchor': 'end' }, g)
       m.textContent = marks.join('')
     }
-    if (cur && cur.id === r.id) {
-      svg('circle', { cx: -BOX_W / 2 + 2, cy: BOX_H / 2 - 2, r: 6, class: 'room-here-dot' }, g)
-    }
-    svg('title', {}, g).textContent = `${r.name}${r.notes ? '\n\n' + r.notes : ''}\n\n${T('Doppelklick: hingehen · Rechtsklick: Optionen')}`
+    svg('title', {}, outer).textContent = `${r.name}${r.notes ? '\n\n' + r.notes : ''}\n\n${T('Doppelklick: hingehen · Rechtsklick: Optionen')}`
+    return outer
   }
 
   // ---------- transform ----------
@@ -323,7 +380,8 @@ export class MapView {
     this.world.setAttribute('transform', `translate(${this.tx} ${this.ty}) scale(${this.scale})`)
   }
 
-  centerOn(room, animate = true) {
+  centerOn(room, animate = true, ms = 300) {
+    if (!animationsOn(this.opts.getSettings && this.opts.getSettings())) animate = false
     const rect = this.svg.getBoundingClientRect()
     const [x, y] = this.pos(room)
     const tx = rect.width / 2 - x * this.scale
@@ -335,8 +393,8 @@ export class MapView {
     const t0 = performance.now()
     cancelAnimationFrame(this.anim)
     const step = (t) => {
-      const k = Math.min(1, (t - t0) / 260)
-      const e = 1 - Math.pow(1 - k, 3)
+      const k = Math.min(1, (t - t0) / ms)
+      const e = easeInOut(k)
       this.tx = sx + (tx - sx) * e
       this.ty = sy + (ty - sy) * e
       this.applyTransform()

@@ -6,6 +6,7 @@ const path = require('path')
 const formats = require('./formats')
 const { Store } = require('./store')
 const { Library } = require('./library')
+const updater = require('./updater')
 const { t: T, setLang } = require('./i18n')
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'lantern', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
@@ -24,6 +25,7 @@ function unpacked(p) {
 
 const EMGLKEN_BUILD = unpacked(path.join(path.dirname(require.resolve('emglken/package.json')), 'build'))
 const HOST_SCRIPT = unpacked(path.join(__dirname, 'engine-host.mjs'))
+const MAGNETIC_WASM = unpacked(path.join(__dirname, '..', '..', 'engines', 'magnetic', 'magnetic.wasm'))
 
 const DEFAULT_SETTINGS = {
   theme: 'lectrote',
@@ -48,6 +50,10 @@ const DEFAULT_SETTINGS = {
   libraryRecursive: true,
   ifdbSync: true,
   librarySort: 'title',
+  updateCheck: true,
+  updateSkip: '',
+  soundVolume: 80,
+  animations: true,
 }
 
 function settings() {
@@ -152,7 +158,7 @@ function startGame(filePath) {
     return { error: T('Die Datei konnte nicht gelesen werden: {msg}', { msg: err.message }) }
   }
   if (!info.engine) {
-    return { error: T('Dieses Dateiformat wird nicht erkannt. Unterstützt werden Z-Code, Glulx, TADS 2/3, Hugo und ADRIFT 4 (auch in Blorb-Containern).') }
+    return { error: T('Dieses Dateiformat wird nicht erkannt. Unterstützt werden Z-Code, Glulx, TADS 2/3, Hugo, ADRIFT 4 und Magnetic Scrolls (auch in Blorb-Containern).') }
   }
   // Prefer IFDB data for stories without their own metadata
   const cached = lib && lib.ifdbFor(info.hash)
@@ -165,7 +171,7 @@ function startGame(filePath) {
   stopGame()
   addToRecents(filePath, info)
   const dataDir = path.join(store.dir, 'gamedata', info.hash)
-  const engineFile = path.join(EMGLKEN_BUILD, `${engine}.js`)
+  const engineFile = engine === 'magnetic' ? MAGNETIC_WASM : path.join(EMGLKEN_BUILD, `${engine}.js`)
   const proc = utilityProcess.fork(HOST_SCRIPT, [engineFile, filePath, dataDir], {
     serviceName: `Brass Lantern – ${engine}`,
     stdio: 'pipe',
@@ -309,12 +315,27 @@ function buildMenu() {
       label: T('Hilfe'),
       submenu: [
         { label: T('Tastenkürzel & Befehle'), accelerator: 'F1', click: () => send('app:command', { cmd: 'help' }) },
+        { label: T('Nach Updates suchen …'), click: () => send('app:command', { cmd: 'check-update' }) },
         { label: T('IF Archive öffnen'), click: () => shell.openExternal('https://ifarchive.org/') },
         { label: T('IFDB öffnen'), click: () => shell.openExternal('https://ifdb.org/') },
       ],
     },
   ]
   Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
+let lastUpdate = null
+let updateTimer = null
+function scheduleUpdateCheck() {
+  clearTimeout(updateTimer)
+  if (settings().updateCheck === false) return
+  updateTimer = setTimeout(async () => {
+    try {
+      const info = await updater.check()
+      lastUpdate = info
+      if (info.available && info.latest !== settings().updateSkip) send('update:available', info)
+    } catch { /* offline – try again next start */ }
+  }, Number(process.env.LANTERN_UPDATE_DELAY || 4000))
 }
 
 function savesDir(game) {
@@ -348,12 +369,14 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: false,
+      autoplayPolicy: 'no-user-gesture-required',
     },
   })
   if (state.maximized) win.maximize()
   win.once('ready-to-show', () => win.show())
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'))
   win.webContents.on('did-finish-load', () => {
+    scheduleUpdateCheck()
     const files = pendingOpen
     pendingOpen = []
     files.forEach(f => send('app:open-file', f))
@@ -487,6 +510,32 @@ function registerIpc() {
     return r === 0
   })
   ipcMain.handle('app:platform', () => ({ platform: process.platform, dark: nativeTheme.shouldUseDarkColors, version: app.getVersion() }))
+
+  // ---------- updates ----------
+  ipcMain.handle('app:info', () => ({
+    version: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+    electron: process.versions.electron,
+    install: updater.installKind(),
+    releases: updater.RELEASES_PAGE,
+  }))
+  ipcMain.handle('update:check', async () => {
+    try { lastUpdate = await updater.check(); return lastUpdate } catch (err) { return { error: String(err.message || err) } }
+  })
+  ipcMain.handle('update:skip', (_e, version) => { saveSettings({ updateSkip: version }) })
+  ipcMain.handle('update:install', async () => {
+    try {
+      if (!lastUpdate) lastUpdate = await updater.check()
+      if (!lastUpdate.canInstall) return { error: 'no-asset' }
+      const file = await updater.download(lastUpdate, (done, total) => send('update:progress', { done, total }))
+      const result = await updater.install(lastUpdate, file)
+      if (result.action === 'restart' && !process.env.LANTERN_UPDATE_TEST) setTimeout(() => app.quit(), 300)
+      return result
+    } catch (err) {
+      return { error: String(err.message || err) }
+    }
+  })
 }
 
 // ---------- App lifecycle ----------

@@ -1,0 +1,38 @@
+Array gg_event --> 4;
+Array linebuf -> 80;
+Global mainwin;
+Global chan;
+Global chan2;
+[ Main len i;
+  @setiosys 2 0;
+  mainwin = glk($0023, 0, 0, 0, 3, 1);
+  glk($002F, mainwin);
+  print "Sound test.^";
+  chan = glk($00F2, 7);
+  chan2 = glk($00F2, 8);
+  for (::) {
+    print "^>";
+    glk($00D0, mainwin, linebuf, 79, 0);
+    for (::) {
+      glk($00C0, gg_event);
+      if (gg_event-->0 == 3) break;
+      if (gg_event-->0 == 7 or 9) {
+        glk($00D1, mainwin, 0);
+        if (gg_event-->0 == 7) print "[Sound ", gg_event-->2, " finished, notify ", gg_event-->3, "]^>";
+        else print "[Volume done ", gg_event-->3, "]^>";
+        glk($00D0, mainwin, linebuf, 79, 0);
+      }
+    }
+    len = gg_event-->2;
+    i = linebuf->0;
+    if (i == 'a') { glk($00F9, chan, 3, 1, 42); print "Playing AIFF.^"; }
+    if (i == 'o') { glk($00F9, chan2, 4, 2, 43); print "Playing Ogg twice.^"; }
+    if (i == 'l') { glk($00F9, chan, 3, -1, 0); print "Looping.^"; }
+    if (i == 's') { glk($00FA, chan); print "Stopped.^"; }
+    if (i == 'v') { glk($00FD, chan, 16384, 500, 44); print "Fading.^"; }
+    if (i == 'p') { glk($00FE, chan); print "Paused.^"; }
+    if (i == 'u') { glk($00FF, chan); print "Unpaused.^"; }
+    if (i == 'q') { quit; }
+    len = len;
+  }
+];

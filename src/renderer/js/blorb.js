@@ -1,9 +1,10 @@
-// Minimal Blorb reader for pictures (and future sounds) used by the display layer.
+// Minimal Blorb reader for pictures and sounds used by the display layer.
 
 export class Blorb {
   constructor(bytes) {
     this.bytes = bytes
     this.pict = new Map() // num -> {type, start, length}
+    this.snd = new Map()
     this.urls = new Map()
     this.images = new Map()
     this.parse()
@@ -33,6 +34,7 @@ export class Blorb {
       const num = u32(p + 4)
       const chunk = chunks.get(u32(p + 8))
       if (usage === 'Pict' && chunk) this.pict.set(num, chunk)
+      if (usage === 'Snd ' && chunk) this.snd.set(num, chunk)
     }
   }
 
@@ -60,6 +62,17 @@ export class Blorb {
     this.images.set(num, p)
     return p
   }
+
+  // Raw sound data: {type: 'FORM'|'OGGV'|'MP3 ', bytes}
+  sound(num) {
+    const c = this.snd.get(num)
+    if (!c) return null
+    // AIFF is stored as a complete FORM chunk – include its header
+    if (c.type === 'FORM') return { type: 'FORM', bytes: this.bytes.subarray(c.start - 8, c.start + c.length) }
+    return { type: c.type, bytes: this.bytes.subarray(c.start, c.start + c.length) }
+  }
+
+  get hasSounds() { return this.snd.size > 0 }
 
   dispose() {
     for (const url of this.urls.values()) URL.revokeObjectURL(url)

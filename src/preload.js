@@ -16,6 +16,10 @@ contextBridge.exposeInMainWorld('lantern', {
   ifdbReset: (hash) => ipcRenderer.invoke('library:ifdb-reset', hash),
   reveal: (p) => ipcRenderer.invoke('library:reveal', p),
   openExternal: (url) => ipcRenderer.invoke('app:open-external', url),
+  appInfo: () => ipcRenderer.invoke('app:info'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  skipUpdate: (v) => ipcRenderer.invoke('update:skip', v),
   startGame: (p) => ipcRenderer.invoke('game:start', p),
   stopGame: () => ipcRenderer.invoke('game:stop'),
   sendEvent: (ev) => ipcRenderer.send('game:event', ev),
@@ -30,7 +34,7 @@ contextBridge.exposeInMainWorld('lantern', {
   platform: () => ipcRenderer.invoke('app:platform'),
   pathForFile: (file) => webUtils.getPathForFile(file),
   on: (channel, fn) => {
-    const allowed = ['game:update', 'game:exit', 'app:command', 'app:open-file', 'library:changed', 'game:log']
+    const allowed = ['game:update', 'game:exit', 'app:command', 'app:open-file', 'library:changed', 'game:log', 'update:available', 'update:progress']
     if (!allowed.includes(channel)) return
     ipcRenderer.on(channel, (_e, payload) => fn(payload))
   },

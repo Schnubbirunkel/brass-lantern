@@ -8,13 +8,15 @@ An interactive fiction interpreter for **Windows, macOS and Linux** with an **au
 
 ## Features
 
-- **All the common formats:** Z-code (.z3–.z8, .zblorb, including Z6 via Bocfel), Glulx (.ulx, .gblorb – Glulxe or Git), TADS 2 and 3 (.gam, .t3), Hugo (.hex) and ADRIFT 4 (.taf). Pictures in Blorb files are displayed.
+- **All the common formats:** Z-code (.z3–.z8, .zblorb, including Z6 via Bocfel), Glulx (.ulx, .gblorb – Glulxe or Git), TADS 2 and 3 (.gam, .t3), Hugo (.hex), ADRIFT 4 (.taf) and – experimental – Magnetic Scrolls (.mag, with pictures and animations from the matching .gfx file). Pictures in Blorb files are displayed, and sound (AIFF, Ogg, MP3) is played.
 - **Automap:** rooms are detected from the status line and bold room headings, and connected as you move (English and German direction words). Up/down switch levels, in/out are drawn dashed. Double-click a room to walk there, drag rooms around, add notes, search the room list, export as SVG. The map can be hidden (Ctrl/⌘+M).
 - **The map belongs to your saved game:** a new game starts with an empty map, `save` stores the map with the save file and `restore` brings back exactly that map – no spoilers from your furthest playthrough. Room notes survive across saves.
 - **Library:** pick one or more game folders; Brass Lantern lists every story with cover art, author, year, format and rating, and shows description, genre, play time and tags in a side panel. Data comes from the [Interactive Fiction Database](https://ifdb.org) (matched by IFID, falling back to the title; you can choose the right entry by hand). Sync can be turned off.
 - **Local files:** open any story via dialog, drag & drop, “Open with …” or the command line.
 - **Comfort:** command history, Tab completion from the game text, `/goto room`, `/note text`, save/restore buttons in the top bar, transcripts.
 - **15 styles:** Lectrote (Classic, Sepia, Slate), Gargoyle (light, lamplight), Parchmap (dark, light), MS-DOS (Frotz blue, Infocom black – VGA font and F-key bar), EGA role-playing (blue double frames like the Ultima games), Classic Mac System 7, Mac OS 9 Platinum, green and amber phosphor (CRT), parchment. Typeface, size, line spacing, text width and a CRT effect can be set for any style.
+- **Smooth animations:** a text cursor that glides as you type (like in recent Microsoft Word versions), a player marker that hops from room to room, newly found rooms and passages that draw themselves in, soft camera moves and fading text. Can be switched off in the settings.
+- **Updates built in:** Brass Lantern checks GitHub for new versions on start (or via *Help → Check for Updates …*) and installs them with one click (Windows installer, AppImage, macOS; the .deb and the portable zip are downloaded for you). The installed version is shown under *Settings → About Brass Lantern*.
 - **Interface language:** English (default) or German.
 
 | | |
@@ -59,10 +61,14 @@ npm run screenshots  # regenerate docs/screenshots
 - `src/main/` – Electron main process, format detection and IFIDs, game library and IFDB client, engine host (every story runs in its own utility process)
 - `src/renderer/js/glkote.js` – a GlkOte-protocol display (buffer, grid and graphics windows, input, styles)
 - `src/renderer/js/automap.js`, `mapview.js` – room detection, map graph and SVG map
+- `src/renderer/js/sound.js` – Glk sound channels on WebAudio (with an AIFF decoder)
+- `src/renderer/js/typing.js` – the gliding text cursor
+- `src/main/magnetic-host.mjs`, `magnetic-worker.mjs`, `engines/magnetic/` – Magnetic Scrolls: the Magnetic interpreter core compiled to WebAssembly (`tools/build-magnetic.sh`)
+- `src/main/updater.js`, `src/renderer/js/update.js` – the updater
 - `src/renderer/css/themes.css` – all styles
 - `src/shared/en.json` – English interface strings (German is the source language)
 - `tools/bitmap2ttf.py` – builds the VGA and Chicago-like pixel fonts from bitmap fonts
 
 ## Licences
 
-The interpreters come from [emglken](https://github.com/curiousdannii/emglken): Bocfel, Glulxe, Git and Hugo are MIT/BSD-licensed, TADS and SCARE are GPL-2.0, so Brass Lantern as a whole is GPL-3.0-or-later. Fonts from Fontsource (SIL OFL). The pixel fonts are based on the bitmap fonts in VileR's [vga-text-mode-fonts](https://github.com/viler-int10h/vga-text-mode-fonts). Screenshots show *Adventure* (Crowther & Woods, Inform port by Graham Nelson) and *Bronze* by Emily Short.
+The interpreters come from [emglken](https://github.com/curiousdannii/emglken): Bocfel, Glulxe, Git and Hugo are MIT/BSD-licensed, TADS and SCARE are GPL-2.0. Magnetic Scrolls games run on [Magnetic](https://github.com/DavidKinder/Magnetic) by Niclas Karlsson, David Kinder, Stefan Meier and Paul David Doherty (GPL-2.0). So Brass Lantern as a whole is GPL-3.0-or-later. Fonts from Fontsource (SIL OFL). The pixel fonts are based on the bitmap fonts in VileR's [vga-text-mode-fonts](https://github.com/viler-int10h/vga-text-mode-fonts). Screenshots show *Adventure* (Crowther & Woods, Inform port by Graham Nelson) and *Bronze* by Emily Short.
