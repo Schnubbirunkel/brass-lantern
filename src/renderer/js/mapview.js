@@ -44,6 +44,8 @@ function wrap(name, max = 17) {
   return lines.map(l => (l.length > max + 2 ? l.slice(0, max + 1) + '…' : l))
 }
 
+const IS_MAC = /Mac/.test(navigator.platform)
+
 const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
 
 export function animationsOn(settings) {
@@ -119,6 +121,14 @@ export class MapView {
     svg('circle', { r: 6, class: 'room-here-dot' }, this.token)
     this.known = null
     this.stage.appendChild(this.svg)
+    // Minimap: the whole level in the corner, with the visible part as a frame.
+    // Only shown when the level doesn't fit into the view.
+    this.mini = svg('svg', { class: 'map-mini hidden', preserveAspectRatio: 'xMidYMid meet' })
+    this.miniEdges = svg('g', { class: 'mini-edges' }, this.mini)
+    this.miniRooms = svg('g', { class: 'mini-rooms' }, this.mini)
+    this.miniView = svg('rect', { class: 'mini-view' }, this.mini)
+    svg('title', {}, this.mini).textContent = T('Übersicht: klicken oder ziehen, um die Karte zu verschieben')
+    this.stage.appendChild(this.mini)
     this.emptyEl = h('div', 'map-empty', T('Noch keine Räume entdeckt.\nBewege dich mit Richtungsbefehlen (n, s, o/e, w, hoch, runter …) – die Karte zeichnet sich von selbst.'))
     this.stage.appendChild(this.emptyEl)
     this.listEl = h('div', 'map-list no-steal hidden')
@@ -254,6 +264,7 @@ export class MapView {
       if (prev && !prev.rooms.has(r.id)) g.classList.add('map-new-room')
       if (prev && cur && cur.id === r.id && prev.here !== r.id) g.classList.add('map-new-here')
     }
+    this.renderMini(onLevel, cur, map)
     this.placeToken(cur && cur.z === z ? cur : null, prev && prev.here ? map.room(prev.here) : null, anim)
     this.updateCompass()
     this.renderInfo()
@@ -378,6 +389,70 @@ export class MapView {
 
   applyTransform() {
     this.world.setAttribute('transform', `translate(${this.tx} ${this.ty}) scale(${this.scale})`)
+    this.updateMini()
+  }
+
+  // ---------- minimap ----------
+
+  renderMini(rooms, cur, map) {
+    this.miniEdges.innerHTML = ''
+    this.miniRooms.innerHTML = ''
+    this.miniBox = null
+    if (!rooms.length) { this.updateMini(); return }
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+    const ids = new Set(rooms.map(r => r.id))
+    for (const r of rooms) {
+      const [cx, cy] = this.pos(r)
+      x0 = Math.min(x0, cx - BOX_W / 2); y0 = Math.min(y0, cy - BOX_H / 2)
+      x1 = Math.max(x1, cx + BOX_W / 2); y1 = Math.max(y1, cy + BOX_H / 2)
+      for (const d of DIRS) {
+        const ex = r.exits[d]
+        if (!ex || d === 'up' || d === 'down' || !ids.has(ex.to) || ex.to < r.id) continue
+        const [tx, ty] = this.pos(map.room(ex.to))
+        svg('line', { x1: cx, y1: cy, x2: tx, y2: ty }, this.miniEdges)
+      }
+    }
+    for (const r of rooms) {
+      const [cx, cy] = this.pos(r)
+      const rect = svg('rect', { x: cx - BOX_W / 2, y: cy - BOX_H / 2, width: BOX_W, height: BOX_H }, this.miniRooms)
+      if (cur && cur.id === r.id) rect.classList.add('here')
+    }
+    const pad = 40
+    this.miniBox = { x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad }
+    const b = this.miniBox
+    this.mini.setAttribute('viewBox', `${b.x} ${b.y} ${b.w} ${b.h}`)
+    // Keep the minimap's shape close to the level's (within limits)
+    const ratio = Math.min(2.2, Math.max(0.6, b.w / b.h))
+    this.mini.style.setProperty('--mini-ratio', ratio)
+    this.updateMini()
+  }
+
+  updateMini() {
+    if (!this.mini) return
+    const b = this.miniBox
+    const rect = this.svg.getBoundingClientRect()
+    if (!b || !rect.width) { this.mini.classList.add('hidden'); return }
+    const vx = -this.tx / this.scale, vy = -this.ty / this.scale
+    const vw = rect.width / this.scale, vh = rect.height / this.scale
+    // Hide while everything fits into the view (with a small margin)
+    const fits = b.x + 40 >= vx && b.y + 40 >= vy && b.x + b.w - 40 <= vx + vw && b.y + b.h - 40 <= vy + vh
+    this.mini.classList.toggle('hidden', fits && !this.miniDrag)
+    this.miniView.setAttribute('x', vx)
+    this.miniView.setAttribute('y', vy)
+    this.miniView.setAttribute('width', vw)
+    this.miniView.setAttribute('height', vh)
+  }
+
+  // Centres the main view on a point of the minimap
+  miniJump(e) {
+    const m = this.mini.getScreenCTM()
+    if (!m) return
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
+    const rect = this.svg.getBoundingClientRect()
+    cancelAnimationFrame(this.anim)
+    this.tx = rect.width / 2 - p.x * this.scale
+    this.ty = rect.height / 2 - p.y * this.scale
+    this.applyTransform()
   }
 
   centerOn(room, animate = true, ms = 300) {
@@ -421,7 +496,7 @@ export class MapView {
   zoom(f, cx, cy) {
     const rect = this.svg.getBoundingClientRect()
     if (cx === undefined) { cx = rect.width / 2; cy = rect.height / 2 }
-    const ns = Math.min(3, Math.max(0.25, this.scale * f))
+    const ns = Math.min(3, Math.max(0.2, this.scale * f))
     const k = ns / this.scale
     this.tx = cx - (cx - this.tx) * k
     this.ty = cy - (cy - this.ty) * k
@@ -500,9 +575,13 @@ export class MapView {
     s.addEventListener('wheel', (e) => {
       e.preventDefault()
       const rect = s.getBoundingClientRect()
-      if (e.ctrlKey || e.metaKey || e.altKey) {
+      // The mouse wheel zooms around the pointer. On a Mac, two-finger scrolling on the
+      // trackpad still pans (pinch zooms); a real wheel moves in steps of 120 without deltaX.
+      const wheel = e.deltaMode !== 0 || (e.deltaX === 0 && e.wheelDeltaY && e.wheelDeltaY % 120 === 0)
+      const panning = e.shiftKey || (IS_MAC && !wheel)
+      if (e.ctrlKey || e.metaKey || e.altKey || !panning) {
         // Pinch gestures arrive as ctrl+wheel
-        const f = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0025))
+        const f = Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : (e.ctrlKey ? 0.0025 : 0.0015)))
         this.zoom(f, e.clientX - rect.left, e.clientY - rect.top)
       } else {
         const k = e.deltaMode ? 20 : 1
@@ -516,6 +595,19 @@ export class MapView {
       const g = e.target.closest('.map-room')
       if (g) this.openMenu(+g.dataset.id, e.clientX, e.clientY)
     })
+    const mini = this.mini
+    mini.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return
+      e.preventDefault()
+      mini.setPointerCapture(e.pointerId)
+      this.miniDrag = true
+      this.miniJump(e)
+    })
+    mini.addEventListener('pointermove', (e) => { if (this.miniDrag) this.miniJump(e) })
+    const end = () => { if (this.miniDrag) { this.miniDrag = false; this.updateMini() } }
+    mini.addEventListener('pointerup', end)
+    mini.addEventListener('pointercancel', end)
+    mini.addEventListener('wheel', (e) => { e.preventDefault(); this.svg.dispatchEvent(new WheelEvent('wheel', e)) }, { passive: false })
   }
 
   select(id) {

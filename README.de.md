@@ -16,6 +16,7 @@ Ein Interpreter für Interactive Fiction für Windows, macOS und Linux, mit auto
   - Doppelklick auf einen Raum: Brass Lantern läuft automatisch dorthin.
   - Räume lassen sich verschieben, umbenennen, löschen und mit Notizen versehen.
   - Raumliste mit Suche, Kompass mit bekannten Ausgängen, Export als SVG.
+  - Das Mausrad zoomt. Bei großen Karten zeigt eine Übersichtskarte in der Ecke die ganze Ebene – ein Klick oder Ziehen darauf springt dorthin.
   - Die Karte gehört zum Spielstand: Ein neues Spiel beginnt mit leerer Karte, „save“ sichert die Karte mit, „restore“ stellt genau diesen Kartenstand wieder her. Raumnotizen bleiben über alle Spielstände hinweg erhalten.
   - Die Karte lässt sich ausblenden (Strg/⌘+M, F2, `/map`).
 - **Weiche Animationen:** Beim Schreiben gleitet der Cursor flüssig mit (wie in neueren Microsoft-Word-Versionen), die Spielfigur hüpft auf der Karte von Raum zu Raum, neu entdeckte Räume und Wege zeichnen sich ein, die Kamera fährt sanft mit und neuer Text blendet weich ein. Abschaltbar in den Einstellungen.

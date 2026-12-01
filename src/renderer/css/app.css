@@ -565,6 +565,31 @@ body.no-autocomplete #suggest { display: none; }
 .map-stage { flex: 1; position: relative; min-height: 0; background: var(--map-bg); overflow: hidden; }
 .map-svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 .map-svg:active { cursor: grabbing; }
+/* Dragging the map must not select room names */
+.map-stage { -webkit-user-select: none; user-select: none; }
+.map-stage .map-list { -webkit-user-select: text; user-select: text; }
+
+/* Minimap */
+.map-mini {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: min(170px, 40%);
+  aspect-ratio: var(--mini-ratio, 1.5);
+  max-height: 45%;
+  background: var(--map-bg);
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--btn-radius, 6px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+  cursor: crosshair;
+  touch-action: none;
+  z-index: 2;
+}
+.map-mini.hidden { display: none; }
+.map-mini .mini-edges line { stroke: var(--map-line); stroke-width: 14; opacity: .55; }
+.map-mini .mini-rooms rect { fill: var(--room-border); }
+.map-mini .mini-rooms rect.here { fill: var(--room-here-bg); stroke: var(--room-here-border, var(--accent)); stroke-width: 18; }
+.map-mini .mini-view { fill: var(--accent-soft); stroke: var(--accent); vector-effect: non-scaling-stroke; stroke-width: 1.5; }
 .map-griddot { fill: var(--map-grid); }
 .map-edge { stroke: var(--map-line); stroke-width: var(--map-line-w, 2); fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .map-edge.io { stroke-dasharray: 5 4; }

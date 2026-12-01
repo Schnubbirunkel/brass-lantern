@@ -9,6 +9,7 @@ cp -n test/fixtures/advent.z5 test/fixtures/advent.ulx test/stories/ 2>/dev/null
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/smoke.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/savemap.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/dragstatus.mjs
+xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/minimap.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/sound.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/anim.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/magnetic.mjs
