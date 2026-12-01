@@ -11,6 +11,10 @@ const MAX_DEPTH = 8
 const IFDB_BASE = process.env.LANTERN_IFDB_BASE || 'https://ifdb.org'
 const USER_AGENT = 'BrassLantern/1.1 (interactive fiction interpreter; +https://ifdb.org/api)'
 const RETRY_NOT_FOUND = 14 * 24 * 3600 * 1000
+// Bumped when the matching gets better, so stories cached as "not found" are looked up again
+const MATCHER = 2
+// Magnetic Scrolls games came out 1985–1992 (including the Magnetic Windows Collection)
+const MAGNETIC_YEARS = [1984, 1993]
 
 class Library {
   constructor(store, fetchFn) {
@@ -121,6 +125,7 @@ class Library {
     const c = this.ifdb[entry.hash]
     if (!c) return true
     if (c.status === 'manual' || c.status === 'found') return false
+    if (c.status === 'notfound' && (c.matcher || 1) < MATCHER) return true
     return Date.now() - (c.fetched || 0) > RETRY_NOT_FOUND
   }
 
@@ -177,6 +182,13 @@ class Library {
       if (game && game.bibliographic) { via = 'ifid'; break }
       game = null
     }
+    if (!game && e.engine === 'magnetic' && e.author === 'Magnetic Scrolls') {
+      // The title comes from the known file names (formats.js), but IFDB lists the real
+      // authors (e.g. Rob Steggles), so the author can't be compared. Titles like
+      // "Wonderland" or "Myth" are common, so check the year instead.
+      game = await this.findMagnetic(e.title)
+      if (game) via = 'title'
+    }
     if (!game) {
       // Fall back to a title search, but only accept a convincing match
       const query = cleanTitle(e.title)
@@ -189,10 +201,25 @@ class Library {
       }
     }
     if (!game) {
-      this.ifdb[e.hash] = { status: 'notfound', fetched: Date.now() }
+      this.ifdb[e.hash] = { status: 'notfound', fetched: Date.now(), matcher: MATCHER }
       return
     }
     await this.storeGame(e.hash, game, via)
+  }
+
+  async findMagnetic(title) {
+    const results = await this.searchGames(title)
+    const year = (v) => { const m = /\b(19\d\d|20\d\d)\b/.exec(typeof v === 'string' ? v : JSON.stringify(v || '')); return m ? +m[1] : null }
+    const inRange = (y) => y && y >= MAGNETIC_YEARS[0] && y <= MAGNETIC_YEARS[1]
+    const candidates = results.filter(r => similar(r.title, title))
+      // entries from the right years first, those with another known year last
+      .sort((a, b) => (inRange(year(b.published)) ? 2 : year(b.published) ? 0 : 1) - (inRange(year(a.published)) ? 2 : year(a.published) ? 0 : 1))
+    for (const r of candidates.slice(0, 3)) {
+      if (year(r.published) && !inRange(year(r.published))) continue
+      const game = await this.fetchGame(`id=${encodeURIComponent(r.tuid)}`)
+      if (game && game.bibliographic && inRange(year(game.bibliographic.firstpublished))) return game
+    }
+    return null
   }
 
   async setManual(hash, tuid) {
