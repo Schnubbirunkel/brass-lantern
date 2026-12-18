@@ -102,7 +102,8 @@ async function openverse(fetch, appVersion, query, kind, page = 1) {
   if (hit && Date.now() - hit.time < CACHE_MS) return hit.tracks
   const params = new URLSearchParams({ q: query, page_size: '20', page: String(page), mature: 'false' })
   if (kind === 'music') params.set('category', 'music')
-  if (kind === 'sound') params.set('category', 'sound_effect')
+  // Openverse has no usable category for sounds; Freesound is a library of sounds only
+  if (kind === 'sound') params.set('source', 'freesound')
   const data = await getJson(fetch, appVersion, `${OPENVERSE}?${params}`)
   const tracks = (data.results || []).map(openverseTrack).filter(t => t && (!t.duration || t.duration >= 15))
   const out = { tracks, more: (data.page_count || 1) > page }

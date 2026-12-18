@@ -44,7 +44,7 @@ http.createServer((req, res) => {
   const u = new URL(req.url, base)
   if (u.pathname === '/v1/audio/') {
     const q = u.searchParams.get('q') || ''
-    console.log('[openverse-mock]', q, u.searchParams.get('category'), u.searchParams.get('page'), req.headers['user-agent'])
+    console.log('[openverse-mock]', q, u.searchParams.get('category'), u.searchParams.get('source'), u.searchParams.get('page'), req.headers['user-agent'])
     if (q === 'offline') { res.writeHead(503); return res.end() }
     const page = +u.searchParams.get('page') || 1
     const results = page === 1
