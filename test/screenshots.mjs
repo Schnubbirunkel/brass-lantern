@@ -56,4 +56,28 @@ export default async function ({ page, app, root, sleep }) {
   await sleep(700)
   await shot(8, 'styles')
   await page.keyboard.press('Escape')
+  await sleep(300)
+
+  // 13 – Walkthrough popup (filled by hand, so the shot does not depend on IFDB)
+  await page.evaluate((de) => {
+    const w = window.__lantern.walkthrough
+    if (!w.el) w.build()
+    w.hash = 'screenshot'
+    w.list = [{ title: 'Walkthrough', index: 0 }, { title: 'Hints', index: 1 }]
+    w.picker.innerHTML = '<option value="0">Walkthrough</option><option value="1">Hints</option>'
+    w.picker.hidden = false
+    w.heading.textContent = (de ? 'Lösung – ' : 'Walkthrough – ') + 'Adventure'
+    const steps = ['E. Enter the building.', 'TAKE LAMP. TAKE KEYS. TAKE FOOD. TAKE BOTTLE.', 'W. S. S. S. (to the grate)', 'UNLOCK GRATE WITH KEYS. OPEN GRATE. D.', 'W. TAKE CAGE. W. LIGHT LAMP.', 'W. TAKE ROD. W. (Debris room)', 'W. W. (Bird chamber) DROP ROD. TAKE BIRD. TAKE ROD.', 'W. D. (Hall of Mists) S. TAKE GOLD. N.', 'N. (Hall of the Mountain King) DROP BIRD.', 'The bird drives the snake away.', 'TAKE BIRD. N. TAKE SILVER. N.', 'Y2 room: say PLUGH to get back to the building.', 'DROP GOLD. DROP SILVER. (Treasures: 2 of 15)', 'PLUGH. S. D. W. D. W. W. (back in the Hall of Mists)', 'W. W. (East bank of the fissure) WAVE ROD.', 'A crystal bridge now spans the fissure.', 'W. TAKE DIAMONDS. E. E. S. TAKE JEWELRY.']
+    const text = 'COLOSSAL CAVE ADVENTURE – WALKTHROUGH\n=====================================\n\n' + steps.map((s, i) => `${String(i + 1).padStart(2)}. ${s}`).join('\n')
+    const pre = document.createElement('pre')
+    pre.className = 'wt-pre'
+    pre.textContent = text
+    w.body.className = 'dlg-body wt-body wt-text'
+    w.body.replaceChildren(pre)
+    w.place({ x: 470, y: 90, w: 520, h: 520, zoom: 0 })
+    w.el.classList.remove('hidden')
+  }, lang === 'de')
+  await sleep(400)
+  await shot(13, 'walkthrough')
+  await page.evaluate(() => window.__lantern.walkthrough.close())
 }

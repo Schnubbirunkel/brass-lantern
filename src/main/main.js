@@ -290,6 +290,8 @@ function buildMenu() {
         { type: 'separator' },
         { label: T('Umsehen (look)'), accelerator: 'CmdOrCtrl+Shift+L', enabled: !!current, click: () => send('app:command', { cmd: 'type', value: 'look' }) },
         { label: T('Inventar'), accelerator: 'CmdOrCtrl+I', enabled: !!current, click: () => send('app:command', { cmd: 'type', value: 'inventory' }) },
+        { type: 'separator' },
+        { label: T('Lösung anzeigen'), accelerator: 'F9', enabled: !!current, click: () => send('app:command', { cmd: 'walkthrough' }) },
       ],
     },
     {
@@ -462,6 +464,16 @@ function registerIpc() {
     lib.clearManual(hash)
     const e = libraryEntryByHash(hash)
     if (e && settings().ifdbSync) lib.queueSync([e], true)
+  })
+  ipcMain.handle('solutions:list', async (_e, hash) => {
+    try { return { solutions: await lib.solutionsFor(hash) } } catch (err) { return { error: String(err.message || err) } }
+  })
+  ipcMain.handle('solutions:load', async (_e, hash, index) => {
+    try { return await lib.loadSolution(hash, index) } catch (err) { return { error: String(err.message || err) } }
+  })
+  ipcMain.handle('solutions:open-file', (_e, hash, index) => {
+    const f = lib.solutionFile(hash, index)
+    if (f) shell.openPath(f)
   })
   ipcMain.handle('library:reveal', (_e, p) => shell.showItemInFolder(p))
   ipcMain.handle('music:search', (_e, query, minDuration) => music.search((u, o) => net.fetch(u, o), app.getVersion(), String(query || ''), Number(minDuration) || 30))

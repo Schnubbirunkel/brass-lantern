@@ -10,6 +10,7 @@ import { THEMES, CRT_THEMES, FONT_CHOICES } from './themes.js'
 import { LibraryView } from './library.js'
 import { Updater } from './update.js'
 import { MusicPlayer, PRESETS } from './music.js'
+import { WalkthroughPopup } from './walkthrough.js'
 
 const api = window.lantern
 const $ = (s) => document.querySelector(s)
@@ -149,6 +150,7 @@ async function showLibrary() {
       applySettings: (s) => { state.settings = s; applySettings() },
       openDialog,
       closeDialog,
+      walkthrough: (hash, title) => walkthrough.open(hash, title),
     })
   }
   await libraryView.refresh()
@@ -182,6 +184,7 @@ async function setupGame(game) {
   engineLog.length = 0
   state.reportedFailure = false
   state.game = game
+  if (walkthrough.isOpen && walkthrough.hash !== game.hash) walkthrough.close()
   document.body.classList.add('in-game')
   $('#library').classList.add('hidden')
   $('#game').classList.remove('hidden')
@@ -1063,6 +1066,7 @@ async function command(cmd, value) {
     case 'map-level': state.mapView && state.mapView.changeLevel(value); break
     case 'map-export': exportMap(); break
     case 'map-clear': clearMap(); break
+    case 'walkthrough': if (state.game) walkthrough.toggle(state.game.hash, state.game.title); break
     case 'style': showStyles(); break
     case 'settings': showSettings(); break
     case 'music': toggleMusicPanel(); break
@@ -1152,6 +1156,8 @@ function wireUi() {
   })
 }
 
+const walkthrough = new WalkthroughPopup({ onClose: () => { if (state.display && $('#overlay').classList.contains('hidden')) state.display.focusInput() } })
+
 const updater = new Updater({ openDialog, closeDialog, toast: (m, ms) => toast(m, ms) })
 
 async function init() {
@@ -1167,4 +1173,4 @@ window.addEventListener('beforeunload', flushMapSave)
 init()
 
 // For automated tests
-window.__lantern = { state, openStory, command, travelTo, parseDirection, get music() { return music } }
+window.__lantern = { state, openStory, command, travelTo, parseDirection, walkthrough, get music() { return music } }

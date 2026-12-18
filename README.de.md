@@ -20,6 +20,7 @@ Ein Interpreter für Interactive Fiction für Windows, macOS und Linux, mit auto
   - Die Karte gehört zum Spielstand: Ein neues Spiel beginnt mit leerer Karte, „save“ sichert die Karte mit, „restore“ stellt genau diesen Kartenstand wieder her. Raumnotizen bleiben über alle Spielstände hinweg erhalten.
   - Die Karte lässt sich ausblenden (Strg/⌘+M, F2, `/map`).
 - **Hintergrundmusik & Ambiente:** Ein eingebauter Player (♪ Musik, F8) spielt frei lizenzierte Musik und Naturgeräusche von Wikimedia Commons – Mittelalter, Laute, Harfe, Klassik, Regen, Gewitter, Kaminfeuer, Meeresrauschen und mehr. Musik und Ambiente laufen auf zwei Kanälen gleichzeitig mit eigener Lautstärke; Urheber und Lizenz stehen bei jedem Titel. Eigene Stream- oder Datei-URLs lassen sich ebenfalls hinzufügen.
+- **Lösungen von IFDB:** Hat IFDB eine Lösung oder Hinweisdatei zum Spiel, zeigt Brass Lantern sie in einem schwebenden Fenster (Lösung, F9), das sich verschieben, in der Größe ändern und zoomen lässt und zum Stil passt. Es merkt sich Platz, Größe und die Lesestelle jeder Lösung; heruntergeladen wird jede Lösung nur einmal.
 - **Weiche Animationen:** Beim Schreiben gleitet der Cursor flüssig mit (wie in neueren Microsoft-Word-Versionen), die Spielfigur hüpft auf der Karte von Raum zu Raum, neu entdeckte Räume und Wege zeichnen sich ein, die Kamera fährt sanft mit und neuer Text blendet weich ein. Abschaltbar in den Einstellungen.
 - **Eingebauter Updater:** Beim Start schaut Brass Lantern auf GitHub nach neuen Versionen (oder über *Hilfe → Nach Updates suchen …*) und installiert sie mit einem Klick (Windows-Installer, AppImage, macOS; .deb und die portable ZIP werden heruntergeladen). Die installierte Version steht unter *Einstellungen → Über Brass Lantern*.
 - **Sprache:** Englisch (Standard) oder Deutsch, umschaltbar in den Einstellungen.
@@ -33,7 +34,7 @@ Ein Interpreter für Interactive Fiction für Windows, macOS und Linux, mit auto
 | ![Gargoyle · Lampenlicht](docs/screenshots/de_6_gargoyle.png) | ![Parchmap-Stil](docs/screenshots/de_7_parchmap.png) |
 | ![EGA-Rollenspiel-Stil](docs/screenshots/de_9_ega.png) | ![Alle Stile](docs/screenshots/de_8_styles.png) |
 | ![Papyrusrolle](docs/screenshots/de_10_papyrus.png) | ![16-Bit-Konsole](docs/screenshots/de_11_snes.png) |
-| ![Musik & Ambiente](docs/screenshots/de_12_music.png) | |
+| ![Musik & Ambiente](docs/screenshots/de_12_music.png) | ![Lösung im eigenen Fenster](docs/screenshots/de_13_walkthrough.png) |
 
 ## Installation
 

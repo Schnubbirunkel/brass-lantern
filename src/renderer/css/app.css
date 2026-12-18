@@ -64,7 +64,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .topnav button u { text-decoration: none; }
 .topnav button:hover { background: var(--chrome-hover); }
-body:not(.in-game) .topnav .game-only, body:not(.in-game) #fkeys [data-cmd=save], body:not(.in-game) #fkeys [data-cmd=restore] { display: none; }
+body:not(.in-game) .topnav .game-only, body:not(.in-game) #fkeys [data-cmd=save], body:not(.in-game) #fkeys [data-cmd=restore], body:not(.in-game) #fkeys [data-cmd=walkthrough] { display: none; }
 
 .topbar-game {
   margin-left: auto;
@@ -972,3 +972,89 @@ body[data-theme='snes-rpg'] .mp-note, body[data-theme='snes-rpg'] .mp-now { font
 body[data-theme='papyrus'] #musicpanel { background: var(--pap-fibres), #e9d6a6; }
 body[data-theme='papyrus'] .mp-heading { font-variant: small-caps; letter-spacing: .05em; color: #6b2414; font-size: 18px; }
 body[data-theme='ega-rpg'] #musicpanel { border: 0; border-radius: 0; box-shadow: var(--ega-border); background: var(--ega-rivets), #000; }
+/* ---------- walkthrough popup ---------- */
+/* Built from the dialog's parts (.dlg-head, .dlg-close, .dlg-body) and variables, so every
+   theme styles it like its dialogs. */
+
+#walkthrough {
+  position: fixed;
+  z-index: 30;
+  display: flex; flex-direction: column;
+  min-width: 260px; min-height: 160px;
+  background: var(--dlg-bg, var(--panel-bg));
+  color: var(--dlg-fg, var(--panel-fg));
+  border: var(--dlg-border, 1px solid var(--chrome-border));
+  border-radius: var(--dlg-radius, 12px);
+  box-shadow: var(--dlg-shadow, 0 20px 60px rgba(0, 0, 0, .35));
+  font-family: var(--font-ui);
+  font-size: 13px;
+  overflow: hidden;
+}
+#walkthrough.hidden { display: none; }
+#walkthrough.wt-dragging { user-select: none; }
+#walkthrough.wt-dragging .wt-body { pointer-events: none; }
+#walkthrough .wt-head { cursor: move; position: relative; flex: none; user-select: none; }
+#walkthrough .wt-head h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.wt-bar {
+  display: flex; align-items: center; gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--chrome-border);
+  flex: none;
+}
+.wt-spacer { flex: 1; }
+.wt-pick {
+  font: inherit; padding: 2px 4px; max-width: 60%;
+  border: 1px solid var(--chrome-border);
+  border-radius: var(--btn-radius, 6px);
+  background: var(--dlg-bg, var(--panel-bg));
+  color: inherit;
+}
+.wt-pick[hidden] { display: none; }
+.wt-btn {
+  border: 1px solid transparent; background: transparent; color: inherit;
+  font: inherit; padding: 2px 8px; border-radius: var(--btn-radius, 6px);
+}
+.wt-btn:hover { background: var(--chrome-hover); border-color: var(--chrome-border); }
+#walkthrough .wt-body {
+  flex: 1; min-height: 0;
+  overflow: auto;
+  font-size: calc(var(--wt-size, 13px) * var(--wt-zoom, 1));
+  line-height: 1.5;
+  outline: none;
+  user-select: text;
+}
+#walkthrough .wt-body.wt-html { font-family: var(--font-body); font-size: calc(var(--wt-html-size, 15px) * var(--wt-zoom, 1)); }
+/* bitmap fonts only look right at their own size */
+body[data-theme^='dos-'], body[data-theme='ega-rpg'], body[data-theme='snes-rpg'] { --wt-size: 16px; --wt-html-size: 16px; }
+.wt-body.wt-html img { max-width: 100%; height: auto; }
+.wt-body.wt-html [data-anchor], .wt-body.wt-html [data-external] { color: var(--link, var(--accent)); text-decoration: underline; cursor: pointer; }
+.wt-body.wt-html pre { white-space: pre-wrap; font-family: var(--font-mono); }
+.wt-body.wt-html table { border-collapse: collapse; }
+.wt-body.wt-html td, .wt-body.wt-html th { border: 1px solid var(--chrome-border); padding: 2px 6px; }
+.wt-pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wt-msg { opacity: .8; line-height: 1.5; }
+.wt-msg .btn { margin-top: 8px; }
+.wt-body::-webkit-scrollbar { width: 10px; height: 10px; }
+.wt-body::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 5px; }
+
+.wt-grip { position: absolute; z-index: 2; }
+.wt-grip-n, .wt-grip-s { left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+.wt-grip-e, .wt-grip-w { top: 8px; bottom: 8px; width: 6px; cursor: ew-resize; }
+.wt-grip-n { top: 0; } .wt-grip-s { bottom: 0; }
+.wt-grip-e { right: 0; } .wt-grip-w { left: 0; }
+.wt-grip-ne, .wt-grip-nw, .wt-grip-se, .wt-grip-sw { width: 14px; height: 14px; }
+.wt-grip-ne { top: 0; right: 0; cursor: nesw-resize; }
+.wt-grip-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.wt-grip-nw { top: 0; left: 0; cursor: nwse-resize; }
+.wt-grip-se { bottom: 0; right: 0; cursor: nwse-resize; }
+.wt-grip-se::after {
+  content: ''; position: absolute; right: 3px; bottom: 3px; width: 8px; height: 8px;
+  border-right: 2px solid var(--chrome-border); border-bottom: 2px solid var(--chrome-border);
+  opacity: .8;
+}

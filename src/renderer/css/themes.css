@@ -527,7 +527,7 @@ body[data-theme^='dos-'] .Style_emphasized, body[data-theme^='dos-'] .Style_note
 body[data-theme='dos-blue'] .Style_emphasized { color: #55ffff; }
 body[data-theme^='dos-'] .char-hint { height: 3px; width: 9px; vertical-align: baseline; opacity: 1; }
 body[data-theme^='dos-'] .line-input { caret-shape: underscore; }
-body[data-theme^='dos-'] #dialog, body[data-theme^='dos-'] .map-menu, body[data-theme^='dos-'] .map-list, body[data-theme^='dos-'] #gameover {
+body[data-theme^='dos-'] #dialog, body[data-theme^='dos-'] #walkthrough, body[data-theme^='dos-'] .map-menu, body[data-theme^='dos-'] .map-list, body[data-theme^='dos-'] #gameover {
   border: 0;
   outline: 2px solid var(--dlg-fg);
   outline-offset: -8px;
@@ -555,8 +555,8 @@ body[data-theme^='dos-'] .lib-detail { border: 0; box-shadow: inset 0 0 0 3px va
 body[data-theme^='dos-'] .lib-detail-title { font-size: 16px; font-weight: normal; color: #fff; }
 body[data-theme^='dos-'] .lib-welcome { border: 0; outline: 2px solid currentColor; outline-offset: -8px; padding: 30px; border-radius: 0; }
 body[data-theme^='dos-'] .lib-badge, body[data-theme^='dos-'] .lib-tag { border-radius: 0; }
-body[data-theme^='dos-'] .form-row select, body[data-theme^='dos-'] .form-row input[type=number] { background: #0000aa; color: #fff; border: 0; border-radius: 0; font-size: 16px; }
-body[data-theme='dos-black'] .form-row select, body[data-theme='dos-black'] .form-row input[type=number] { background: #333; }
+body[data-theme^='dos-'] .form-row select, body[data-theme^='dos-'] .form-row input[type=number], body[data-theme^='dos-'] .wt-pick { background: #0000aa; color: #fff; border: 0; border-radius: 0; font-size: 16px; }
+body[data-theme='dos-black'] .form-row select, body[data-theme='dos-black'] .form-row input[type=number], body[data-theme='dos-black'] .wt-pick { background: #333; }
 body[data-theme^='dos-'] .dlg-body { font-size: 16px; }
 body[data-theme^='dos-'] .help-table td:first-child { font-size: 16px; }
 
@@ -676,7 +676,7 @@ body[data-theme='mac-classic'] .compass-grid button:active, body[data-theme='mac
 body[data-theme='mac-classic'] .btn { border-radius: 8px; border: 1px solid #000; background: #fff; color: #000; font-family: var(--font-ui); font-size: 16px; padding: 2px 16px; }
 body[data-theme='mac-classic'] .btn.primary { box-shadow: 0 0 0 1px #fff, 0 0 0 4px #000; border-radius: 8px; margin: 4px; }
 body[data-theme='mac-classic'] .btn:active { background: #000; color: #fff; }
-body[data-theme='mac-classic'] #dialog { font-family: var(--font-body); }
+body[data-theme='mac-classic'] #dialog, body[data-theme='mac-classic'] #walkthrough { font-family: var(--font-body); }
 body[data-theme='mac-classic'] .dlg-head {
   padding: 0;
   height: 20px;
@@ -1164,7 +1164,7 @@ body[data-theme='ega-rpg'] .map-room.here .room-box { stroke-width: 2; }
 body[data-theme='ega-rpg'] .map-edge-label, body[data-theme='ega-rpg'] .map-stub-label, body[data-theme='ega-rpg'] .room-marks { font-size: 16px; }
 
 /* dialogs, menus and the game-over box get the same frame and a title plate */
-body[data-theme='ega-rpg'] #dialog, body[data-theme='ega-rpg'] .map-menu, body[data-theme='ega-rpg'] .map-list, body[data-theme='ega-rpg'] #gameover {
+body[data-theme='ega-rpg'] #dialog, body[data-theme='ega-rpg'] #walkthrough, body[data-theme='ega-rpg'] .map-menu, body[data-theme='ega-rpg'] .map-list, body[data-theme='ega-rpg'] #gameover {
   border: 0;
   border-radius: 0;
   box-shadow: var(--ega-border);
@@ -1355,7 +1355,7 @@ body[data-theme='papyrus'] .map-toolbar { border-bottom-color: rgba(90, 60, 25, 
 body[data-theme='papyrus'] .map-bottom { border-top-color: rgba(90, 60, 25, .35); }
 
 /* dialogs */
-body[data-theme='papyrus'] #dialog { background: var(--pap-fibres), #e9d6a6; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
+body[data-theme='papyrus'] #dialog, body[data-theme='papyrus'] #walkthrough { background: var(--pap-fibres), #e9d6a6; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
 body[data-theme='papyrus'] .dlg-head { border-bottom-color: rgba(90, 60, 25, .35); }
 body[data-theme='papyrus'] .dlg-head h2 { font-size: 19px; font-variant: small-caps; letter-spacing: .05em; color: #6b2414; font-weight: 600; }
 body[data-theme='papyrus'] .dlg-body h3 { font-family: 'EB Garamond', serif; font-size: 15px; text-transform: none; font-variant: small-caps; letter-spacing: .06em; color: #9b2d1a; opacity: 1; }
@@ -1524,7 +1524,7 @@ body[data-theme='snes-rpg'] .compass-grid button, body[data-theme='snes-rpg'] .c
 body[data-theme='snes-rpg'] .compass-grid button.known, body[data-theme='snes-rpg'] .compass-extra button.known { background: #f8d030; color: #101018; text-shadow: none; font-weight: normal; }
 
 /* dialogs, menus, toasts */
-body[data-theme='snes-rpg'] #dialog, body[data-theme='snes-rpg'] .map-menu, body[data-theme='snes-rpg'] .map-list, body[data-theme='snes-rpg'] #gameover, body[data-theme='snes-rpg'] #toast {
+body[data-theme='snes-rpg'] #dialog, body[data-theme='snes-rpg'] #walkthrough, body[data-theme='snes-rpg'] .map-menu, body[data-theme='snes-rpg'] .map-list, body[data-theme='snes-rpg'] #gameover, body[data-theme='snes-rpg'] #toast {
   background: var(--snes-win);
   box-shadow: var(--snes-frame);
   border: 0;
@@ -1543,7 +1543,7 @@ body[data-theme='snes-rpg'] .btn:hover { color: #f8d030; border-color: #f8d030; 
 body[data-theme='snes-rpg'] .btn.primary { background: #f8d030; border-color: #f8f8f8; color: #101018; text-shadow: none; }
 body[data-theme='snes-rpg'] .theme-card { border-color: #6878c8; border-radius: 8px; text-shadow: none; }
 body[data-theme='snes-rpg'] .theme-card.active { border-color: #f8d030; box-shadow: none; }
-body[data-theme='snes-rpg'] .form-row select, body[data-theme='snes-rpg'] .form-row input[type=number] { background: #182890; color: #fff; border: 2px solid #f8f8f8; font-size: 16px; }
+body[data-theme='snes-rpg'] .form-row select, body[data-theme='snes-rpg'] .form-row input[type=number], body[data-theme='snes-rpg'] .wt-pick { background: #182890; color: #fff; border: 2px solid #f8f8f8; font-size: 16px; }
 
 /* library */
 body[data-theme='snes-rpg'] .lib-toolbar { background: var(--snes-win); box-shadow: var(--snes-frame); margin: 6px; border-radius: 8px; border-bottom: 0; font-size: 16px; }

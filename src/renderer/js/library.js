@@ -51,7 +51,7 @@ function initial(title) {
 
 export class LibraryView {
   constructor(opts) {
-    this.opts = opts // {play(path), toast(msg), getSettings(), setSettings(patch), openDialog(title, body), closeDialog()}
+    this.opts = opts // {play(path), toast(msg), getSettings(), setSettings(patch), openDialog(title, body), closeDialog(), walkthrough(hash, title)}
     this.items = []
     this.selected = null
     this.query = ''
@@ -289,6 +289,14 @@ export class LibraryView {
       const link = h('button', 'btn', T('Auf IFDB ansehen'))
       link.addEventListener('click', () => api.openExternal(ifdb.link))
       actions.appendChild(link)
+    }
+    // Walkthroughs from IFDB (entries cached by older versions don't know yet whether there are any)
+    if (ifdb && ifdb.tuid && (!Array.isArray(ifdb.solutions) || ifdb.solutions.length)) {
+      const n = Array.isArray(ifdb.solutions) ? ifdb.solutions.length : 0
+      const sol = h('button', 'btn lib-solution', n > 1 ? T('Lösungen ({n})', { n }) : T('Lösung'))
+      sol.title = T('Lösung von IFDB laden und in einem eigenen Fenster anzeigen')
+      sol.addEventListener('click', () => this.opts.walkthrough(item.hash, item.title))
+      actions.appendChild(sol)
     }
     d.appendChild(actions)
 

@@ -4,6 +4,7 @@ set -e
 cd "$(dirname "$0")/.."
 python3 tools/check-i18n.py
 node test/magnetic-ifdb.test.mjs
+node test/solutions.test.mjs
 mkdir -p test/stories
 cp -n test/fixtures/advent.z5 test/fixtures/advent.ulx test/stories/ 2>/dev/null || true
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/smoke.mjs
@@ -17,6 +18,7 @@ node test/commons-mock.mjs & COMMONS=$!
 sleep 0.3
 LANTERN_COMMONS_API=http://127.0.0.1:18736/w/api.php xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/music.mjs
 kill $COMMONS 2>/dev/null || true
+LANTERN_IFDB_BASE=http://127.0.0.1:18737 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/walkthrough.mjs
 node test/update-mock.mjs & MOCK=$!
 trap 'kill $MOCK 2>/dev/null' EXIT
 sleep 0.5

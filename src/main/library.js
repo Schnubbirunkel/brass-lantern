@@ -225,12 +225,14 @@ class Library {
   async setManual(hash, tuid) {
     const game = await this.fetchGame(`id=${encodeURIComponent(tuid)}`)
     if (!game || !game.bibliographic) throw new Error('Eintrag nicht gefunden')
+    if (!this.ifdb[hash] || !this.ifdb[hash].data || this.ifdb[hash].data.tuid !== tuid) this.clearSolutions(hash)
     await this.storeGame(hash, game, 'manual')
     this.saveIfdb()
     this.emit({ kind: 'entry', hash })
   }
 
   clearManual(hash) {
+    this.clearSolutions(hash)
     delete this.ifdb[hash]
     this.saveIfdb()
   }
@@ -271,9 +273,96 @@ class Library {
         playTime: ifdb.playTimeInMinutes,
         tags: (ifdb.tags || []).slice().sort((a, b) => (b.tagcnt || 0) - (a.tagcnt || 0)).slice(0, 8).map(t => t.name),
         format: game.identification && game.identification.format,
+        solutions: extractSolutions(game),
       },
     }
   }
+
+  // ---------- walkthroughs ----------
+
+  // Walkthroughs and hint files that IFDB lists in the game's downloads. Entries cached
+  // before this existed have no list yet, so the game is fetched again once.
+  async solutionsFor(hash) {
+    const c = this.ifdb[hash]
+    if (!c || !c.data || !c.data.tuid) return []
+    if (!Array.isArray(c.data.solutions)) {
+      const game = await this.fetchGame(`id=${encodeURIComponent(c.data.tuid)}`)
+      c.data.solutions = game ? extractSolutions(game) : []
+      this.saveIfdb()
+    }
+    return c.data.solutions.map((s, i) => Object.assign({}, s, { index: i, cached: !!this.solutionFile(hash, i) }))
+  }
+
+  solutionFile(hash, index) {
+    const dir = this.solutionDir
+    let names
+    try { names = fs.readdirSync(dir) } catch { return null }
+    const n = names.find(f => f.startsWith(`${hash}-${index}.`))
+    return n ? path.join(dir, n) : null
+  }
+
+  get solutionDir() { return path.join(this.store.dir, 'solutions') }
+
+  // Downloads a walkthrough once and keeps it, so it can be read offline afterwards.
+  async loadSolution(hash, index) {
+    const list = await this.solutionsFor(hash)
+    const s = list[index]
+    if (!s) throw new Error('Lösung nicht gefunden')
+    let file = this.solutionFile(hash, index)
+    if (!file) {
+      const res = await this.fetch(s.url, { headers: { 'User-Agent': USER_AGENT } })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const buf = Buffer.from(await res.arrayBuffer())
+      const ext = solutionExt(s.url, res.headers.get('content-type') || '', buf)
+      fs.mkdirSync(this.solutionDir, { recursive: true })
+      file = path.join(this.solutionDir, `${hash}-${index}.${ext}`)
+      fs.writeFileSync(file, buf)
+    }
+    const ext = path.extname(file).slice(1)
+    const kind = ext === 'txt' ? 'text' : ext === 'html' ? 'html' : 'file'
+    const result = { title: s.title, url: s.url, kind, file }
+    if (kind !== 'file') result.content = decodeText(fs.readFileSync(file), kind)
+    return result
+  }
+
+  clearSolutions(hash) {
+    let names = []
+    try { names = fs.readdirSync(this.solutionDir) } catch {}
+    for (const n of names) if (n.startsWith(`${hash}-`)) try { fs.unlinkSync(path.join(this.solutionDir, n)) } catch {}
+  }
+}
+
+const SOLUTION_RE = /walk.?through|solution|l(ö|oe)sung|hints?\b|tipps|cheat|spoiler|invisiclue|komplettl/i
+
+function extractSolutions(game) {
+  const links = (game && game.ifdb && game.ifdb.downloads && game.ifdb.downloads.links) || []
+  return links
+    .filter(l => l && l.url && !l.isGame && /^https?:\/\//.test(l.url) && SOLUTION_RE.test(`${l.title || ''} ${l.desc || ''}`))
+    .slice(0, 12)
+    .map(l => ({ title: l.title || decodeURIComponent(l.url.split('/').pop() || l.url), desc: l.desc || '', url: l.url, format: l.format || '' }))
+}
+
+function solutionExt(url, type, buf) {
+  const name = (url.split(/[?#]/)[0].split('/').pop() || '').toLowerCase()
+  const ext = name.includes('.') ? name.split('.').pop() : ''
+  if (/html/.test(type) || ext === 'html' || ext === 'htm') return 'html'
+  if (buf.slice(0, 5).toString('latin1') === '%PDF-') return 'pdf'
+  if (buf[0] === 0x50 && buf[1] === 0x4b) return 'zip'
+  if (/^text\/plain/.test(type) || ext === 'txt' || ext === 'sol' || ext === 'asc' || ext === '') {
+    // a text file has no NUL bytes in its first kilobytes
+    if (!buf.slice(0, 4096).includes(0)) return 'txt'
+  }
+  if (/^text\//.test(type) && !buf.slice(0, 4096).includes(0)) return 'txt'
+  return /^[a-z0-9]{1,5}$/.test(ext) ? ext : 'bin'
+}
+
+function decodeText(buf, kind) {
+  if (kind === 'html') {
+    const m = /<meta[^>]+charset=["']?([\w-]+)/i.exec(buf.slice(0, 2048).toString('latin1'))
+    if (m) try { return new TextDecoder(m[1].toLowerCase()).decode(buf) } catch {}
+  }
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf) } catch {}
+  return new TextDecoder('windows-1252').decode(buf)
 }
 
 function cleanTitle(t) {
