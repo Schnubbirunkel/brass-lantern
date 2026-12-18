@@ -9,6 +9,7 @@ import { MapView } from './mapview.js'
 import { THEMES, CRT_THEMES, FONT_CHOICES } from './themes.js'
 import { LibraryView } from './library.js'
 import { Updater } from './update.js'
+import { MusicPlayer, PRESETS } from './music.js'
 
 const api = window.lantern
 const $ = (s) => document.querySelector(s)
@@ -678,6 +679,19 @@ function themePreview(t) {
   st.style.fontFamily = t.p.font
   if (t.p.frame) st.style.borderBottom = '1px solid #000'
   if (t.p.ega) { prev.style.boxShadow = 'inset 0 0 0 2px #5555ff, inset 0 0 0 4px #000, inset 0 0 0 6px #5555ff'; st.style.borderBottom = '2px solid #5555ff' }
+  if (t.p.papyrus) {
+    prev.style.background = 'repeating-linear-gradient(0deg, rgba(120,80,30,.08) 0 1px, transparent 1px 5px), repeating-linear-gradient(90deg, rgba(120,80,30,.07) 0 2px, transparent 2px 17px), #e4cf9c'
+    prev.style.boxShadow = 'inset 0 7px 0 #c9a868, inset 0 -7px 0 #c9a868'
+    st.style.top = '7px'
+  }
+  if (t.p.snes) {
+    prev.style.background = 'linear-gradient(#4060d8, #101c70)'
+    prev.style.boxShadow = 'inset 0 0 0 2px #f8f8f8, inset 0 0 0 4px #a8a8b8'
+    prev.style.borderRadius = '6px'
+    prev.style.textShadow = '1px 1px 0 #080818'
+    st.style.borderBottom = '2px solid #f8f8f8'
+    st.style.background = 'transparent'
+  }
   const txt = h('div', 'tp-text')
   txt.append(T('Du stehst auf einem Feld westlich eines weißen Hauses.'), h('br'))
   const inp = h('span', 'tp-input', T('>öffne briefkasten'))
@@ -774,6 +788,10 @@ function showSettings() {
   body.appendChild(h('h3', '', T('Ton')))
   body.appendChild(row(T('Lautstärke der Spiele'), range(0, 100, 5, s.soundVolume ?? 80, (v) => (v ? `${v} %` : T('aus')), (v) => updateSettings({ soundVolume: v })), T('Für Spiele mit Musik oder Geräuschen (Blorb-Dateien mit AIFF, Ogg oder MP3).')))
 
+  const mb = h('button', 'btn', T('Musik & Ambiente …'))
+  mb.addEventListener('click', () => { closeDialog(); toggleMusicPanel(true) })
+  body.appendChild(row(T('Hintergrundmusik'), mb, T('Freie Musik und Naturgeräusche von Wikimedia Commons, auch eigene Streams (F8).')))
+
   body.appendChild(h('h3', '', T('Bibliothek')))
   const folders = s.libraryFolders || []
   const fb = h('button', 'btn', T('Spieleordner und IFDB-Abgleich …'))
@@ -858,6 +876,169 @@ function showHelp() {
   openDialog(T('Hilfe'), body)
 }
 
+// ---------------------------------------------------------------- background music & ambience
+
+let music = null
+
+function initMusic() {
+  music = new MusicPlayer({
+    api,
+    getSettings: () => state.settings,
+    updateSettings,
+    onChange: () => renderMusicPanel(),
+  })
+  music.resumeIfWanted()
+}
+
+function toggleMusicPanel(force) {
+  const p = $('#musicpanel')
+  const show = force === undefined ? p.classList.contains('hidden') : force
+  p.classList.toggle('hidden', !show)
+  if (show) renderMusicPanel(true)
+  else if (state.display) state.display.focusInput()
+}
+
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec <= 0) return ''
+  const m = Math.floor(sec / 60)
+  return `${m}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
+}
+
+function musicChannelUi(kind, title) {
+  const s = state.settings
+  const ch = music.channels[kind]
+  const box = h('div', `mp-channel mp-${kind}${ch.playing ? ' playing' : ''}`)
+  box.dataset.kind = kind
+  box.appendChild(h('div', 'mp-title', title))
+  const ctl = h('div', 'mp-controls')
+  const sel = h('select', 'mp-preset')
+  const presetKey = kind === 'music' ? 'bgmMusicPreset' : 'bgmAmbPreset'
+  const groupStd = h('optgroup')
+  groupStd.label = 'Wikimedia Commons'
+  for (const p of PRESETS[kind]) {
+    const o = h('option', '', T(p.name))
+    o.value = p.id
+    groupStd.appendChild(o)
+  }
+  sel.appendChild(groupStd)
+  const custom = (s.bgmCustom || []).filter(c => c.kind === kind)
+  if (custom.length) {
+    const g = h('optgroup')
+    g.label = T('Eigene Quellen')
+    for (const c of custom) { const o = h('option', '', c.name); o.value = `custom:${c.url}`; g.appendChild(o) }
+    sel.appendChild(g)
+  }
+  sel.value = s[presetKey]
+  if (sel.selectedIndex < 0) sel.selectedIndex = 0
+  sel.addEventListener('change', () => music.setPreset(kind, sel.value))
+  const play = h('button', 'mp-btn mp-play', ch.playing ? '❚❚' : '▶')
+  play.title = ch.playing ? T('Pause') : T('Abspielen')
+  play.addEventListener('click', () => music.toggle(kind))
+  const next = h('button', 'mp-btn mp-next', '⏭')
+  next.title = T('Nächster Titel')
+  next.addEventListener('click', () => music.skip(kind))
+  const vol = h('input', 'mp-vol')
+  vol.type = 'range'; vol.min = 0; vol.max = 100; vol.step = 5
+  vol.value = s[kind === 'music' ? 'bgmMusicVolume' : 'bgmAmbVolume'] ?? 50
+  vol.title = T('Lautstärke')
+  vol.addEventListener('input', () => music.setVolume(kind, +vol.value))
+  ctl.append(sel, play, next, vol)
+  box.appendChild(ctl)
+  const now = h('div', 'mp-now')
+  if (ch.status) now.appendChild(h('span', 'mp-status', ch.status))
+  else if (ch.track) {
+    const t = ch.track
+    now.appendChild(h('span', 'mp-track', t.title))
+    const credit = [t.author, t.license].filter(Boolean).join(' · ')
+    if (credit) now.appendChild(h('span', 'mp-credit', credit))
+    if (t.duration) now.appendChild(h('span', 'mp-credit', fmtTime(t.duration)))
+    if (t.page) {
+      const a = h('a', 'mp-link', T('Quelle ↗'))
+      a.href = '#'
+      a.title = t.page
+      a.addEventListener('click', (e) => { e.preventDefault(); api.openExternal(t.page) })
+      now.appendChild(a)
+    }
+  } else now.appendChild(h('span', 'mp-status', T('Gestoppt')))
+  box.appendChild(now)
+  return box
+}
+
+function renderMusicPanel(force) {
+  const btn = $('#music-btn')
+  if (btn && music) btn.classList.toggle('active', music.anyPlaying)
+  const p = $('#musicpanel')
+  if (!music || (p.classList.contains('hidden') && !force)) return
+  // Don't rebuild while the user drags a slider or types a URL
+  const a = document.activeElement
+  if (!force && a && p.contains(a) && (a.type === 'range' || a.type === 'url' || a.type === 'text' || a.tagName === 'SELECT')) {
+    for (const kind of ['music', 'ambience']) {
+      const old = p.querySelector(`.mp-${kind}`)
+      if (!old) continue
+      const fresh = musicChannelUi(kind, '')
+      old.querySelector('.mp-now').replaceWith(fresh.querySelector('.mp-now'))
+      const pb = old.querySelector('.mp-play'), nb = fresh.querySelector('.mp-play')
+      pb.textContent = nb.textContent
+      old.classList.toggle('playing', music.channels[kind].playing)
+    }
+    return
+  }
+  p.innerHTML = ''
+  const head = h('div', 'mp-head')
+  head.appendChild(h('span', 'mp-heading', T('Musik & Ambiente')))
+  const close = h('button', 'mp-btn mp-close', '✕')
+  close.title = T('Schließen (Esc)')
+  close.addEventListener('click', () => toggleMusicPanel(false))
+  head.appendChild(close)
+  p.appendChild(head)
+  p.appendChild(musicChannelUi('music', T('Musik')))
+  p.appendChild(musicChannelUi('ambience', T('Ambiente')))
+
+  const add = h('details', 'mp-add')
+  add.appendChild(h('summary', '', T('Eigene Quelle hinzufügen …')))
+  const form = h('div', 'mp-add-form')
+  const url = h('input'); url.type = 'url'; url.placeholder = T('https://… (Datei oder Radio-Stream)')
+  const name = h('input'); name.type = 'text'; name.placeholder = T('Name (optional)')
+  const kindSel = select([['music', T('Musik')], ['ambience', T('Ambiente')]], 'music', () => {})
+  const ok = h('button', 'btn', T('Hinzufügen'))
+  ok.addEventListener('click', async () => {
+    const u = url.value.trim()
+    if (!/^https?:\/\/\S+$/.test(u)) { toast(T('Bitte eine Adresse mit http:// oder https:// eingeben.')); return }
+    await music.addCustom(kindSel.value, name.value.trim(), u)
+    music.channels[kindSel.value].play()
+    music.rememberPlaying()
+    renderMusicPanel(true)
+  })
+  form.append(url, name, kindSel, ok)
+  add.appendChild(form)
+  const custom = state.settings.bgmCustom || []
+  if (custom.length) {
+    const list = h('div', 'mp-custom-list')
+    for (const c of custom) {
+      const r = h('div', 'mp-custom')
+      r.append(h('span', '', `${c.name} (${c.kind === 'music' ? T('Musik') : T('Ambiente')})`))
+      const del = h('button', 'mp-btn', '✕')
+      del.title = T('Entfernen')
+      del.addEventListener('click', async () => { await music.removeCustom(c.kind, c.url); renderMusicPanel(true) })
+      r.appendChild(del)
+      list.appendChild(r)
+    }
+    add.appendChild(list)
+  }
+  p.appendChild(add)
+
+  const opt = h('label', 'mp-option')
+  opt.append(checkbox(state.settings.bgmResume, (v) => updateSettings({ bgmResume: v })), h('span', '', T('Beim Start weiterspielen')))
+  p.appendChild(opt)
+  const note = h('div', 'mp-note')
+  note.append(T('Aufnahmen von Wikimedia Commons – gemeinfrei oder unter freien Lizenzen (CC0, CC BY, CC BY-SA). Urheber und Lizenz stehen beim jeweiligen Titel.') + ' ')
+  const more = h('a', 'mp-link', 'commons.wikimedia.org ↗')
+  more.href = '#'
+  more.addEventListener('click', (e) => { e.preventDefault(); api.openExternal('https://commons.wikimedia.org/wiki/Category:Audio_files') })
+  note.appendChild(more)
+  p.appendChild(note)
+}
+
 // ---------------------------------------------------------------- commands from menu / toolbar
 
 async function command(cmd, value) {
@@ -884,6 +1065,7 @@ async function command(cmd, value) {
     case 'map-clear': clearMap(); break
     case 'style': showStyles(); break
     case 'settings': showSettings(); break
+    case 'music': toggleMusicPanel(); break
     case 'help': showHelp(); break
     case 'check-update': updater.check(); break
     case 'theme': setTheme(value); break
@@ -919,6 +1101,7 @@ function wireUi() {
   $('#overlay').addEventListener('mousedown', (e) => { if (e.target.id === 'overlay') closeDialog() })
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !$('#overlay').classList.contains('hidden')) { closeDialog(); e.preventDefault(); return }
+    if (e.key === 'Escape' && !$('#musicpanel').classList.contains('hidden')) { toggleMusicPanel(false); e.preventDefault(); return }
     const fk = { F2: 'toggle-map', F3: 'style', F4: 'settings', F5: 'open', F6: 'save', F7: 'restore', F10: 'library' }
     if (fk[e.key] && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); command(fk[e.key]) }
   })
@@ -976,6 +1159,7 @@ async function init() {
   applySettings()
   await registerThemes()
   wireUi()
+  initMusic()
   showLibrary()
 }
 
@@ -983,4 +1167,4 @@ window.addEventListener('beforeunload', flushMapSave)
 init()
 
 // For automated tests
-window.__lantern = { state, openStory, command, travelTo, parseDirection }
+window.__lantern = { state, openStory, command, travelTo, parseDirection, get music() { return music } }

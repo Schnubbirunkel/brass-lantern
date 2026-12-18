@@ -16,6 +16,8 @@ export const THEMES = [
   { id: 'crt-green', name: 'Phosphor · Grün', desc: 'Terminal mit grünem Leuchten, Scanlines und Wölbung.', p: { bg: '#031a07', fg: '#33ff66', st: '#33ff66', stfg: '#031a07', in: '#b4ffc8', font: "'VT323', monospace" } },
   { id: 'crt-amber', name: 'Phosphor · Bernstein', desc: 'Bernsteinmonitor im Stil eines alten Terminals.', p: { bg: '#1a0f00', fg: '#ffb000', st: '#ffb000', stfg: '#1a0f00', in: '#ffe099', font: "'VT323', monospace" } },
   { id: 'parchment', name: 'Pergament', desc: 'Altes Papier, EB Garamond und Kapitälchen.', p: { bg: '#f3e7c9', fg: '#3a2a17', st: '#f3e7c9', stfg: '#5b4326', in: '#7a2810', font: "'EB Garamond', serif" } },
+  { id: 'papyrus', name: 'Papyrusrolle', desc: 'Entrollter Papyrus mit Fasern und Rollen oben und unten, schwarze Tinte und rote Rubriken.', p: { bg: '#e4cf9c', fg: '#2b1d0e', st: '#e4cf9c', stfg: '#5a3e1c', in: '#9b2d1a', font: "'Gentium Book Plus', serif", papyrus: true } },
+  { id: 'snes-rpg', name: '16-Bit-Konsole', desc: 'Blaue Verlaufsfenster mit runden Rahmen, Pixelschrift mit Schatten und Zeigehand – wie ein Konsolen-Rollenspiel der 90er.', p: { bg: '#101c70', fg: '#f8f8f8', st: '#182890', stfg: '#f8f8f8', in: '#f8d030', font: "'Lantern VGA', monospace", snes: true } },
 ]
 
 // Themes that look best with the CRT overlay on by default

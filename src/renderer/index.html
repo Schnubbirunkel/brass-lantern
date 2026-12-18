@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: lantern: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: lantern: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self' blob: data: https: http:; script-src 'self'">
   <title>Brass Lantern</title>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/app.css">
@@ -20,6 +20,7 @@
         <button data-cmd="restore" class="game-only" title="Spielstand laden (Strg/⌘+R)"><u>L</u>aden</button>
         <button data-cmd="toggle-map" class="game-only" title="Karte ein-/ausblenden (Strg/⌘+M)"><u>K</u>arte</button>
         <button data-cmd="style" title="Stil wechseln"><u>S</u>til</button>
+        <button data-cmd="music" id="music-btn" title="Musik und Ambiente (F8)">♪ <u>M</u>usik</button>
         <button data-cmd="settings" title="Einstellungen (Strg/⌘+,)"><u>E</u>instellungen</button>
         <button data-cmd="help" title="Hilfe (F1)"><u>H</u>ilfe</button>
       </nav>
@@ -74,6 +75,7 @@
       <span data-cmd="open"><b>F5</b> Öffnen</span>
       <span data-cmd="save"><b>F6</b> Speichern</span>
       <span data-cmd="restore"><b>F7</b> Laden</span>
+      <span data-cmd="music"><b>F8</b> Musik</span>
       <span data-cmd="library"><b>F10</b> Bibliothek</span>
     </footer>
   </div>
@@ -81,6 +83,7 @@
   <div id="overlay" class="hidden">
     <div id="dialog" class="no-steal"></div>
   </div>
+  <div id="musicpanel" class="hidden no-steal"></div>
   <div id="toast"></div>
   <div id="crt"></div>
   <div id="dropzone"><div>Story hier ablegen</div></div>

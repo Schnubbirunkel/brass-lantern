@@ -34,7 +34,7 @@ export default async function ({ page, app, root, sleep }) {
   await shot(2, 'game')
 
   // 3–7, 9 – Styles
-  const themes = [[3, 'dos', 'dos-blue'], [4, 'mac', 'mac-classic'], [5, 'crt', 'crt-green'], [6, 'gargoyle', 'gargoyle-night'], [7, 'parchmap', 'parchmap'], [9, 'ega', 'ega-rpg']]
+  const themes = [[3, 'dos', 'dos-blue'], [4, 'mac', 'mac-classic'], [5, 'crt', 'crt-green'], [6, 'gargoyle', 'gargoyle-night'], [7, 'parchmap', 'parchmap'], [9, 'ega', 'ega-rpg'], [10, 'papyrus', 'papyrus'], [11, 'snes', 'snes-rpg']]
   for (const [n, name, id] of themes) {
     await page.evaluate((t) => window.__lantern.command('theme', t), id)
     await sleep(900)
@@ -42,6 +42,12 @@ export default async function ({ page, app, root, sleep }) {
     await sleep(300)
     await shot(n, name)
   }
+
+  // 12 – Music & ambience panel (not playing, so the shot does not depend on the network)
+  await page.evaluate(() => window.__lantern.command('music'))
+  await sleep(500)
+  await shot(12, 'music')
+  await page.evaluate(() => window.__lantern.command('music'))
 
   // 8 – Style picker
   await page.evaluate(() => window.__lantern.command('theme', 'lectrote'))

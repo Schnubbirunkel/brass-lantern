@@ -1,7 +1,7 @@
 """Checks that every T('…') key has an English translation and lists German literals that are not translated."""
 import json, re, sys
 en = json.load(open('src/shared/en.json'))
-files = ['src/renderer/js/app.js', 'src/renderer/js/library.js', 'src/renderer/js/mapview.js', 'src/main/main.js', 'src/renderer/js/themes.js', 'src/renderer/js/automap.js', 'src/renderer/js/update.js', 'src/renderer/js/glkote.js', 'src/main/magnetic-host.mjs']
+files = ['src/renderer/js/app.js', 'src/renderer/js/library.js', 'src/renderer/js/mapview.js', 'src/main/main.js', 'src/renderer/js/themes.js', 'src/renderer/js/automap.js', 'src/renderer/js/update.js', 'src/renderer/js/glkote.js', 'src/main/magnetic-host.mjs', 'src/renderer/js/music.js']
 missing, untranslated = set(), []
 for f in files:
     s = open(f).read()
@@ -13,7 +13,7 @@ for f in files:
         if line.strip().startswith('//'): continue
         for m in re.finditer(r"(?<!T\()'((?:[^'\\]|\\.)*[äöüßÄÖÜ„](?:[^'\\]|\\.)*)'", line):
             k = m.group(1)
-            if f.endswith(('themes.js',)) and k in en: continue
+            if f.endswith(('themes.js', 'music.js')) and k in en: continue
             if f.endswith('automap.js'): continue
             untranslated.append(f'{f}:{i}: {k[:90]}')
         if '`' in line and re.search(r'`[^`]*[äöüßÄÖÜ„][^`]*`', line):

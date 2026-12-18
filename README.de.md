@@ -19,11 +19,12 @@ Ein Interpreter für Interactive Fiction für Windows, macOS und Linux, mit auto
   - Das Mausrad zoomt. Bei großen Karten zeigt eine Übersichtskarte in der Ecke die ganze Ebene – ein Klick oder Ziehen darauf springt dorthin.
   - Die Karte gehört zum Spielstand: Ein neues Spiel beginnt mit leerer Karte, „save“ sichert die Karte mit, „restore“ stellt genau diesen Kartenstand wieder her. Raumnotizen bleiben über alle Spielstände hinweg erhalten.
   - Die Karte lässt sich ausblenden (Strg/⌘+M, F2, `/map`).
+- **Hintergrundmusik & Ambiente:** Ein eingebauter Player (♪ Musik, F8) spielt frei lizenzierte Musik und Naturgeräusche von Wikimedia Commons – Mittelalter, Laute, Harfe, Klassik, Regen, Gewitter, Kaminfeuer, Meeresrauschen und mehr. Musik und Ambiente laufen auf zwei Kanälen gleichzeitig mit eigener Lautstärke; Urheber und Lizenz stehen bei jedem Titel. Eigene Stream- oder Datei-URLs lassen sich ebenfalls hinzufügen.
 - **Weiche Animationen:** Beim Schreiben gleitet der Cursor flüssig mit (wie in neueren Microsoft-Word-Versionen), die Spielfigur hüpft auf der Karte von Raum zu Raum, neu entdeckte Räume und Wege zeichnen sich ein, die Kamera fährt sanft mit und neuer Text blendet weich ein. Abschaltbar in den Einstellungen.
 - **Eingebauter Updater:** Beim Start schaut Brass Lantern auf GitHub nach neuen Versionen (oder über *Hilfe → Nach Updates suchen …*) und installiert sie mit einem Klick (Windows-Installer, AppImage, macOS; .deb und die portable ZIP werden heruntergeladen). Die installierte Version steht unter *Einstellungen → Über Brass Lantern*.
 - **Sprache:** Englisch (Standard) oder Deutsch, umschaltbar in den Einstellungen.
 - **Komfort:** Befehlsverlauf (↑/↓), Autovervollständigung aus dem Spieltext (Tab), Befehle wie `/goto Küche` und `/note …`, Speichern und Laden mit normalem Dateidialog, Transkript-Export.
-- **15 Stile:** Lectrote (Klassisch, Sepia, Schiefer), Gargoyle (hell, Lampenlicht), Parchmap (dunkel, hell), MS-DOS (Frotz-Blau, Infocom-Schwarz, mit VGA-Pixelschrift und F-Tastenleiste), EGA-Rollenspiel (blaue Doppelrahmen wie in den Ultima-Spielen), Classic Mac System 7 (Nadelstreifen, Chicago-artige Pixelschrift), Mac OS 9 Platinum, Phosphor-Grün und -Bernstein (CRT), Pergament. Dazu lassen sich Schriftart, Schriftgröße, Zeilenabstand, Textbreite und ein CRT-Effekt für jeden Stil einstellen.
+- **17 Stile:** Lectrote (Klassisch, Sepia, Schiefer), Gargoyle (hell, Lampenlicht), Parchmap (dunkel, hell), MS-DOS (Frotz-Blau, Infocom-Schwarz, mit VGA-Pixelschrift und F-Tastenleiste), EGA-Rollenspiel (blaue Doppelrahmen wie in den Ultima-Spielen), 16-Bit-Konsole (blaue Verlaufsfenster wie in Konsolen-Rollenspielen der 90er), Classic Mac System 7 (Nadelstreifen, Chicago-artige Pixelschrift), Mac OS 9 Platinum, Phosphor-Grün und -Bernstein (CRT), Pergament, Papyrusrolle (Rollen oben und unten, rote Rubriken). Dazu lassen sich Schriftart, Schriftgröße, Zeilenabstand, Textbreite und ein CRT-Effekt für jeden Stil einstellen.
 
 | | |
 |---|---|
@@ -31,6 +32,8 @@ Ein Interpreter für Interactive Fiction für Windows, macOS und Linux, mit auto
 | ![Classic-Mac-Stil](docs/screenshots/de_4_mac.png) | ![Phosphor-Grün](docs/screenshots/de_5_crt.png) |
 | ![Gargoyle · Lampenlicht](docs/screenshots/de_6_gargoyle.png) | ![Parchmap-Stil](docs/screenshots/de_7_parchmap.png) |
 | ![EGA-Rollenspiel-Stil](docs/screenshots/de_9_ega.png) | ![Alle Stile](docs/screenshots/de_8_styles.png) |
+| ![Papyrusrolle](docs/screenshots/de_10_papyrus.png) | ![16-Bit-Konsole](docs/screenshots/de_11_snes.png) |
+| ![Musik & Ambiente](docs/screenshots/de_12_music.png) | |
 
 ## Installation
 

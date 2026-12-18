@@ -14,7 +14,8 @@ An interactive fiction interpreter for **Windows, macOS and Linux** with an **au
 - **Library:** pick one or more game folders; Brass Lantern lists every story with cover art, author, year, format and rating, and shows description, genre, play time and tags in a side panel. Data comes from the [Interactive Fiction Database](https://ifdb.org) (matched by IFID, falling back to the title; you can choose the right entry by hand). Sync can be turned off.
 - **Local files:** open any story via dialog, drag & drop, “Open with …” or the command line.
 - **Comfort:** command history, Tab completion from the game text, `/goto room`, `/note text`, save/restore buttons in the top bar, transcripts.
-- **15 styles:** Lectrote (Classic, Sepia, Slate), Gargoyle (light, lamplight), Parchmap (dark, light), MS-DOS (Frotz blue, Infocom black – VGA font and F-key bar), EGA role-playing (blue double frames like the Ultima games), Classic Mac System 7, Mac OS 9 Platinum, green and amber phosphor (CRT), parchment. Typeface, size, line spacing, text width and a CRT effect can be set for any style.
+- **17 styles:** Lectrote (Classic, Sepia, Slate), Gargoyle (light, lamplight), Parchmap (dark, light), MS-DOS (Frotz blue, Infocom black – VGA font and F-key bar), EGA role-playing (blue double frames like the Ultima games), 16-bit console (blue gradient windows like a 90s console RPG), Classic Mac System 7, Mac OS 9 Platinum, green and amber phosphor (CRT), parchment, papyrus scroll (rolled ends, red rubrics). Typeface, size, line spacing, text width and a CRT effect can be set for any style.
+- **Background music & ambience:** a built-in player (♪ Music, F8) streams freely licensed music and nature sounds from Wikimedia Commons – medieval music, lute, harp, classical, rain, thunderstorm, fireplace, ocean and more. Music and ambience play on two channels at once with their own volume; author and licence are shown with every track. Your own stream or file URLs can be added too.
 - **Smooth animations:** a text cursor that glides as you type (like in recent Microsoft Word versions), a player marker that hops from room to room, newly found rooms and passages that draw themselves in, soft camera moves and fading text. Can be switched off in the settings.
 - **Updates built in:** Brass Lantern checks GitHub for new versions on start (or via *Help → Check for Updates …*) and installs them with one click (Windows installer, AppImage, macOS; the .deb and the portable zip are downloaded for you). The installed version is shown under *Settings → About Brass Lantern*.
 - **Interface language:** English (default) or German.
@@ -25,6 +26,8 @@ An interactive fiction interpreter for **Windows, macOS and Linux** with an **au
 | ![Classic Mac style](docs/screenshots/en_4_mac.png) | ![Green phosphor style](docs/screenshots/en_5_crt.png) |
 | ![Gargoyle lamplight](docs/screenshots/en_6_gargoyle.png) | ![Parchmap style](docs/screenshots/en_7_parchmap.png) |
 | ![EGA role-playing style](docs/screenshots/en_9_ega.png) | ![All styles](docs/screenshots/en_8_styles.png) |
+| ![Papyrus scroll style](docs/screenshots/en_10_papyrus.png) | ![16-bit console style](docs/screenshots/en_11_snes.png) |
+| ![Music & ambience player](docs/screenshots/en_12_music.png) | |
 
 ## Download & install
 

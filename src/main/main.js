@@ -7,6 +7,7 @@ const formats = require('./formats')
 const { Store } = require('./store')
 const { Library } = require('./library')
 const updater = require('./updater')
+const music = require('./music')
 const { t: T, setLang } = require('./i18n')
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'lantern', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
@@ -53,6 +54,13 @@ const DEFAULT_SETTINGS = {
   updateCheck: true,
   updateSkip: '',
   soundVolume: 80,
+  bgmMusicPreset: 'medieval',
+  bgmMusicVolume: 40,
+  bgmAmbPreset: 'rain',
+  bgmAmbVolume: 50,
+  bgmResume: false,
+  bgmPlaying: { music: false, ambience: false },
+  bgmCustom: [],
   animations: true,
 }
 
@@ -301,6 +309,7 @@ function buildMenu() {
       submenu: [
         { label: T('Stil'), submenu: themeItems.length ? themeItems : [{ label: '…', enabled: false }] },
         { label: T('Einstellungen …'), accelerator: 'CmdOrCtrl+,', click: () => send('app:command', { cmd: 'settings' }) },
+        { label: T('Musik & Ambiente …'), accelerator: 'F8', click: () => send('app:command', { cmd: 'music' }) },
         { type: 'separator' },
         { label: T('Schrift größer'), accelerator: 'CmdOrCtrl+=', click: () => send('app:command', { cmd: 'font', value: 1 }) },
         { label: T('Schrift kleiner'), accelerator: 'CmdOrCtrl+-', click: () => send('app:command', { cmd: 'font', value: -1 }) },
@@ -455,6 +464,7 @@ function registerIpc() {
     if (e && settings().ifdbSync) lib.queueSync([e], true)
   })
   ipcMain.handle('library:reveal', (_e, p) => shell.showItemInFolder(p))
+  ipcMain.handle('music:search', (_e, query, minDuration) => music.search((u, o) => net.fetch(u, o), app.getVersion(), String(query || ''), Number(minDuration) || 30))
   ipcMain.handle('app:open-external', (_e, url) => { if (/^https?:\/\//.test(url)) shell.openExternal(url) })
   ipcMain.handle('library:open-dialog', () => openDialog() || null)
   ipcMain.handle('game:start', (_e, filePath) => startGame(filePath))

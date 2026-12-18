@@ -1207,3 +1207,350 @@ body[data-theme='ega-rpg'] .lib-detail { border: 0; margin: 10px; box-shadow: va
 body[data-theme='ega-rpg'] .lib-detail-title { font-size: 16px; font-weight: normal; color: #ffff55; }
 body[data-theme='ega-rpg'] .lib-welcome { border: 0; border-radius: 0; box-shadow: var(--ega-border); background: var(--ega-rivets), #000; padding: 30px; }
 body[data-theme='ega-rpg'] .lib-badge, body[data-theme='ega-rpg'] .lib-tag { border-radius: 0; }
+
+/* ---------- Papyrusrolle ----------
+   An unrolled papyrus scroll on a dark wooden desk: cross-laid plant
+   fibres, rolled-up ends at the top and bottom, black ink with red
+   rubrics for headings and the player's commands. */
+body[data-theme='papyrus'] {
+  --pap: #e4cf9c;
+  --pap-light: #efdeb2;
+  --pap-dark: #b8955a;
+  --bg: #e4cf9c;
+  --fg: #2b1d0e;
+  --muted: #7a5f38;
+  --accent: #9b2d1a;
+  --accent-fg: #f6e8c6;
+  --accent-soft: rgba(155, 45, 26, .14);
+  --input-fg: #9b2d1a;
+  --input-weight: 600;
+  --link: #9b2d1a;
+  --header-fg: #9b2d1a;
+  --subheader-fg: #6b2414;
+  --alert-fg: #9b2d1a;
+  --note-fg: #4b5b2a;
+  --status-bg: transparent;
+  --status-fg: #5a3e1c;
+  --status-border: 0;
+  --chrome-bg: #3a2414;
+  --chrome-fg: #e9d4a4;
+  --chrome-border: #5a3a20;
+  --chrome-hover: rgba(233, 212, 164, .12);
+  --desk-bg: #2e1c10;
+  --panel-bg: #e9d6a6;
+  --panel-fg: #2b1d0e;
+  --panel-border-w: 0;
+  --map-bg: #e6d2a0;
+  --map-grid: rgba(110, 75, 30, .10);
+  --map-line: #4a3018;
+  --map-muted: #7a5f38;
+  --map-toolbar-bg: transparent;
+  --room-bg: #f1e2b9;
+  --room-fg: #2b1d0e;
+  --room-border: #4a3018;
+  --room-shadow: rgba(80, 50, 20, .18);
+  --room-here-bg: #9b2d1a;
+  --room-here-fg: #f6e8c6;
+  --scroll-thumb: rgba(90, 60, 25, .35);
+  --scroll-track: transparent;
+  --input-bg: #f1e2b9;
+  --selection: rgba(155, 45, 26, .25);
+  --dlg-bg: #e9d6a6;
+  --dlg-fg: #2b1d0e;
+  --dlg-border: 1px solid #b8955a;
+  --dlg-head-bg: transparent;
+  --card-bg: #efdeb2;
+  --btn-bg: #efdeb2;
+  --btn-fg: #2b1d0e;
+  --toast-bg: #efdeb2;
+  --toast-fg: #2b1d0e;
+  --sugg-bg: #efdeb2;
+  --sugg-fg: #5a3e1c;
+  --lib-bg: #2e1c10;
+  --lib-fg: #e9d4a4;
+  --lib-toolbar-bg: #3a2414;
+  --font-body: 'Gentium Book Plus', 'EB Garamond', serif;
+  --font-mono: 'Inconsolata', monospace;
+  --font-status: 'Gentium Book Plus', serif;
+  --font-map: 'Gentium Book Plus', serif;
+  --font-title: 'EB Garamond', serif;
+  --font-size: 19px;
+  --status-size: 16px;
+  --line-height: 1.55;
+  --buf-pad-x: 54px;
+  --buf-pad-y: 18px;
+  --grid-pad-x: 54px;
+  --grid-pad-y: 6px;
+  --room-font-size: 13px;
+  --play-pad: 30px 26px;
+  --btn-radius: 3px;
+  --dlg-radius: 4px;
+  /* papyrus: horizontal and vertical strips of pith laid crosswise */
+  --pap-fibres:
+    repeating-linear-gradient(0deg, rgba(120, 80, 30, .07) 0 1px, transparent 1px 5px, rgba(255, 245, 215, .10) 5px 6px, transparent 6px 11px),
+    repeating-linear-gradient(90deg, rgba(120, 80, 30, .05) 0 2px, transparent 2px 17px, rgba(120, 80, 30, .08) 17px 18px, transparent 18px 41px),
+    repeating-linear-gradient(0deg, transparent 0 46px, rgba(110, 70, 25, .07) 46px 48px, transparent 48px 97px);
+  /* dark wood grain for the desk */
+  --pap-wood:
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, .10) 0 2px, transparent 2px 9px, rgba(255, 220, 170, .03) 9px 10px, transparent 10px 23px),
+    radial-gradient(ellipse at 50% 30%, #4a2e18, #24150a 75%);
+}
+body[data-theme='papyrus'] #game, body[data-theme='papyrus'] #library { background: var(--pap-wood); }
+body[data-theme='papyrus'] #topbar { background: linear-gradient(#45291a, #321d10); border-bottom: 1px solid #1c1008; }
+body[data-theme='papyrus'] .brand { font-family: 'EB Garamond', serif; font-size: 16px; letter-spacing: .04em; color: #e9c98a; }
+body[data-theme='papyrus'] .brand-icon { background: #d9a648; }
+body[data-theme='papyrus'] .topnav button { font-family: 'EB Garamond', serif; font-size: 15px; }
+
+/* the sheet */
+body[data-theme='papyrus'] #play-frame {
+  background:
+    linear-gradient(90deg, rgba(90, 55, 20, .30), rgba(90, 55, 20, 0) 4%, rgba(90, 55, 20, 0) 96%, rgba(90, 55, 20, .30)),
+    radial-gradient(ellipse at 30% 35%, rgba(255, 248, 225, .45), transparent 60%),
+    radial-gradient(ellipse at 80% 75%, rgba(140, 95, 40, .16), transparent 55%),
+    var(--pap-fibres),
+    var(--pap);
+  box-shadow: 0 0 0 1px rgba(60, 35, 10, .35), 0 18px 40px rgba(0, 0, 0, .55);
+  margin-top: 14px;
+  margin-bottom: 14px;
+}
+/* rolled-up ends above and below, a little wider than the sheet */
+body[data-theme='papyrus'] #play-frame::before, body[data-theme='papyrus'] #play-frame::after {
+  content: '';
+  position: absolute;
+  left: -14px; right: -14px;
+  height: 26px;
+  border-radius: 13px;
+  background:
+    linear-gradient(90deg, rgba(60, 35, 10, .55), transparent 3%, transparent 97%, rgba(60, 35, 10, .55)),
+    repeating-linear-gradient(90deg, rgba(120, 80, 30, .10) 0 2px, transparent 2px 19px),
+    linear-gradient(#8a6532 0%, #d9bd82 22%, #f3e3b8 42%, #d2b073 62%, #9c7438 84%, #6d4c22 100%);
+  box-shadow: 0 6px 10px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(60, 35, 10, .35);
+  pointer-events: none;
+  z-index: 3;
+}
+body[data-theme='papyrus'] #play-frame::before { top: -16px; }
+body[data-theme='papyrus'] #play-frame::after { bottom: -16px; }
+body[data-theme='papyrus'] #gameport { margin: 10px 0; }
+
+/* scribal text: red rubrics, small caps headings */
+body[data-theme='papyrus'] .win-grid { font-variant: small-caps; letter-spacing: .03em; border-bottom: 1px solid rgba(90, 60, 25, .35); }
+body[data-theme='papyrus'] .Style_header { color: #9b2d1a; font-size: 1.45em; font-variant: small-caps; letter-spacing: .05em; font-weight: 600; }
+body[data-theme='papyrus'] .Style_subheader { color: #6b2414; font-variant: small-caps; letter-spacing: .05em; }
+body[data-theme='papyrus'] .Style_input { color: #9b2d1a; }
+body[data-theme='papyrus'] #suggest .sugg { border-color: #b8955a; }
+body[data-theme='papyrus'] ::selection { background: rgba(155, 45, 26, .25); }
+
+/* map panel: a second, smaller sheet */
+body[data-theme='papyrus'] #mappanel {
+  background: var(--pap-fibres), #e6d2a0;
+  margin: 20px 16px 20px 0;
+  min-height: 0;
+  height: auto;
+  box-shadow: 0 0 0 1px rgba(60, 35, 10, .35), 0 14px 30px rgba(0, 0, 0, .5);
+  border-radius: 2px;
+}
+body.map-left[data-theme='papyrus'] #mappanel { margin: 20px 0 20px 16px; }
+body[data-theme='papyrus'] .map-title { font-family: 'EB Garamond', serif; font-variant: small-caps; font-size: 15px; color: #6b2414; }
+body[data-theme='papyrus'] .map-toolbar { border-bottom-color: rgba(90, 60, 25, .35); }
+body[data-theme='papyrus'] .map-bottom { border-top-color: rgba(90, 60, 25, .35); }
+
+/* dialogs */
+body[data-theme='papyrus'] #dialog { background: var(--pap-fibres), #e9d6a6; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
+body[data-theme='papyrus'] .dlg-head { border-bottom-color: rgba(90, 60, 25, .35); }
+body[data-theme='papyrus'] .dlg-head h2 { font-size: 19px; font-variant: small-caps; letter-spacing: .05em; color: #6b2414; font-weight: 600; }
+body[data-theme='papyrus'] .dlg-body h3 { font-family: 'EB Garamond', serif; font-size: 15px; text-transform: none; font-variant: small-caps; letter-spacing: .06em; color: #9b2d1a; opacity: 1; }
+body[data-theme='papyrus'] .btn { border-color: #b8955a; }
+body[data-theme='papyrus'] .btn.primary { background: #9b2d1a; border-color: #7a2010; color: #f6e8c6; }
+body[data-theme='papyrus'] .theme-card { border-color: #b8955a; }
+body[data-theme='papyrus'] .help-table td { border-bottom-color: rgba(90, 60, 25, .25); }
+
+/* library */
+body[data-theme='papyrus'] .lib-toolbar { border-bottom-color: #1c1008; }
+body[data-theme='papyrus'] .lib-heading { font-family: 'EB Garamond', serif; font-variant: small-caps; letter-spacing: .05em; color: #e9c98a; }
+body[data-theme='papyrus'] .lib-detail, body[data-theme='papyrus'] .lib-welcome { background: var(--pap-fibres), #e9d6a6; color: #2b1d0e; }
+body[data-theme='papyrus'] .lib-detail-title { font-family: 'EB Garamond', serif; font-variant: small-caps; color: #6b2414; }
+
+/* ---------- 16-Bit-Konsole ----------
+   Menus of a 16-bit console role-playing game: windows with a blue
+   gradient, rounded white-and-grey bevelled frames, white pixel text
+   with a hard drop shadow and a pointing hand in the menus. */
+body[data-theme='snes-rpg'] {
+  --snes-top: #4060d8;
+  --snes-bottom: #101c70;
+  --snes-win: linear-gradient(180deg, var(--snes-top), var(--snes-bottom));
+  /* frame: dark outline, white line, grey line, dark inner line */
+  --snes-frame: 0 0 0 2px #101018, inset 0 0 0 2px #f8f8f8, inset 0 0 0 4px #a8a8b8, inset 0 0 0 5px #303048;
+  --bg: #101c70;
+  --fg: #f8f8f8;
+  --muted: #b8c0e8;
+  --accent: #f8d030;
+  --accent-fg: #101018;
+  --accent-soft: rgba(248, 208, 48, .22);
+  --input-fg: #f8f8f8;
+  --input-weight: normal;
+  --link: #88e0ff;
+  --header-fg: #f8d030;
+  --subheader-fg: #88e0ff;
+  --alert-fg: #ff7070;
+  --note-fg: #90f090;
+  --status-bg: transparent;
+  --status-fg: #f8f8f8;
+  --status-border: 0;
+  --status-rev-bg: transparent;
+  --status-rev-fg: #f8d030;
+  --chrome-bg: transparent;
+  --chrome-fg: #f8f8f8;
+  --chrome-border: #6878c8;
+  --chrome-border-w: 0;
+  --chrome-hover: rgba(255, 255, 255, .14);
+  --desk-bg: #080818;
+  --panel-bg: #101c70;
+  --panel-fg: #f8f8f8;
+  --panel-border-w: 0;
+  --map-bg: transparent;
+  --map-grid: rgba(255, 255, 255, .07);
+  --map-line: #f8f8f8;
+  --map-muted: #b8c0e8;
+  --map-toolbar-bg: transparent;
+  --room-bg: #182890;
+  --room-fg: #f8f8f8;
+  --room-border: #f8f8f8;
+  --room-shadow: #080818;
+  --room-here-bg: #f8d030;
+  --room-here-fg: #101018;
+  --room-here-border: #f8f8f8;
+  --room-radius: 3px;
+  --scroll-thumb: #f8f8f8;
+  --scroll-track: rgba(0, 0, 0, .25);
+  --scroll-w: 8px;
+  --scroll-radius: 4px;
+  --scroll-thumb-border: 0;
+  --input-bg: #101c70;
+  --caret: #f8f8f8;
+  --selection: rgba(248, 208, 48, .4);
+  --overlay-bg: rgba(0, 0, 16, .55);
+  --dlg-bg: #101c70;
+  --dlg-fg: #f8f8f8;
+  --dlg-border: 0;
+  --dlg-shadow: none;
+  --card-bg: #101c70;
+  --card-fg: #f8f8f8;
+  --hero-bg: #101c70;
+  --hero-fg: #f8f8f8;
+  --sugg-bg: #101c70;
+  --sugg-fg: #f8f8f8;
+  --toast-bg: #101c70;
+  --toast-fg: #f8f8f8;
+  --btn-bg: #182890;
+  --btn-fg: #f8f8f8;
+  --splitter-bg: transparent;
+  --lib-bg: transparent;
+  --lib-fg: #f8f8f8;
+  --lib-toolbar-bg: transparent;
+  --font-body: 'Lantern VGA', monospace;
+  --font-mono: 'Lantern VGA', monospace;
+  --font-ui: 'Lantern VGA', monospace;
+  --font-title: 'Lantern VGA', monospace;
+  --font-status: 'Lantern VGA', monospace;
+  --font-map: 'Lantern VGA', monospace;
+  --title-weight: normal;
+  --font-size: 16px;
+  --status-size: 16px;
+  --ui-size: 16px;
+  --line-height: 1.4;
+  --grid-line-height: 1.3;
+  --buf-pad-x: 26px;
+  --buf-pad-y: 16px;
+  --grid-pad-x: 26px;
+  --grid-pad-y: 8px;
+  --btn-radius: 6px;
+  --dlg-radius: 8px;
+  --cover-radius: 4px;
+  --topbar-h: 34px;
+  --map-line-w: 2;
+  --room-font-size: 16px;
+  --h3-transform: none;
+  --play-pad: 12px;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  text-shadow: 2px 2px 0 #080818;
+  /* night sky with a dithered horizon, like a world map backdrop */
+  --snes-desk:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, .5) 0 1px, transparent 2px) 0 0 / 120px 90px,
+    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, .35) 0 1px, transparent 2px) 0 0 / 170px 130px,
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 2px, transparent 2px 4px),
+    linear-gradient(180deg, #080818 0%, #101848 55%, #283080 80%, #403890 100%);
+}
+body[data-theme='snes-rpg'] #game, body[data-theme='snes-rpg'] #library { background: var(--snes-desk); }
+body[data-theme='snes-rpg'] #topbar { background: var(--snes-win); box-shadow: var(--snes-frame); margin: 6px 6px 4px; border-radius: 8px; padding: 0 14px; }
+body[data-theme='snes-rpg'] .brand { font-weight: normal; color: #f8d030; }
+body[data-theme='snes-rpg'] .brand-icon { background: #f8d030; }
+body[data-theme='snes-rpg'] .topnav button { padding: 0 8px 0 18px; height: 22px; line-height: 22px; position: relative; border-radius: 0; }
+body[data-theme='snes-rpg'] .topnav button:hover { background: transparent; color: #f8d030; }
+body[data-theme='snes-rpg'] .topnav button:hover::before { content: '\25B6'; position: absolute; left: 2px; color: #f8f8f8; }
+body[data-theme='snes-rpg'] .topbar-game { color: #88e0ff; opacity: 1; }
+
+/* the story window */
+body[data-theme='snes-rpg'] #play-frame { background: var(--snes-win); box-shadow: var(--snes-frame); border-radius: 10px; padding: 6px; overflow: hidden; }
+body[data-theme='snes-rpg'] .win-grid { border-bottom: 2px solid #f8f8f8; box-shadow: 0 2px 0 #a8a8b8, 0 4px 0 #303048; background: rgba(0, 0, 0, .18); }
+body[data-theme='snes-rpg'] .Style_header, body[data-theme='snes-rpg'] .Style_subheader, body[data-theme='snes-rpg'] .Style_alert { font-weight: normal; font-size: 1em; }
+body[data-theme='snes-rpg'] .Style_header { color: #f8d030; }
+body[data-theme='snes-rpg'] .Style_subheader { color: #88e0ff; }
+body[data-theme='snes-rpg'] .Style_emphasized { font-style: normal; color: #88e0ff; }
+body[data-theme='snes-rpg'] .Style_note { font-style: normal; color: #90f090; }
+body[data-theme='snes-rpg'] .Style_input { color: #f8d030; }
+body[data-theme='snes-rpg'] .line-input { caret-shape: block; text-shadow: 2px 2px 0 #080818; }
+body[data-theme='snes-rpg'] #suggest .sugg { border-color: #f8f8f8; border-radius: 6px; text-shadow: none; }
+body[data-theme='snes-rpg'] #suggest .sugg.first { color: #f8d030; }
+
+/* map window */
+body[data-theme='snes-rpg'] #mappanel {
+  background: var(--snes-win);
+  box-shadow: var(--snes-frame);
+  border-radius: 10px;
+  margin: 12px 12px 12px 4px;
+  padding: 6px;
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+}
+body.map-left[data-theme='snes-rpg'] #mappanel { margin: 12px 4px 12px 12px; }
+body[data-theme='snes-rpg'] .map-toolbar { border-bottom: 2px solid #a8a8b8; }
+body[data-theme='snes-rpg'] .map-bottom { border-top: 2px solid #a8a8b8; }
+body[data-theme='snes-rpg'] .map-title { font-weight: normal; color: #f8d030; }
+body[data-theme='snes-rpg'] .room-name, body[data-theme='snes-rpg'] .map-edge-label, body[data-theme='snes-rpg'] .map-stub-label, body[data-theme='snes-rpg'] .room-marks { font-size: 16px; text-shadow: none; }
+body[data-theme='snes-rpg'] .room-box { stroke-width: 2; }
+body[data-theme='snes-rpg'] .compass-grid button, body[data-theme='snes-rpg'] .compass-extra button { font-size: 16px; border-radius: 6px; }
+body[data-theme='snes-rpg'] .compass-grid button.known, body[data-theme='snes-rpg'] .compass-extra button.known { background: #f8d030; color: #101018; text-shadow: none; font-weight: normal; }
+
+/* dialogs, menus, toasts */
+body[data-theme='snes-rpg'] #dialog, body[data-theme='snes-rpg'] .map-menu, body[data-theme='snes-rpg'] .map-list, body[data-theme='snes-rpg'] #gameover, body[data-theme='snes-rpg'] #toast {
+  background: var(--snes-win);
+  box-shadow: var(--snes-frame);
+  border: 0;
+  border-radius: 10px;
+  padding: 6px;
+  font-size: 16px;
+}
+body[data-theme='snes-rpg'] .dlg-head { border-bottom: 2px solid #a8a8b8; }
+body[data-theme='snes-rpg'] .dlg-head h2 { font-size: 16px; color: #f8d030; }
+body[data-theme='snes-rpg'] .dlg-body, body[data-theme='snes-rpg'] .dlg-body h3, body[data-theme='snes-rpg'] .help-table td:first-child, body[data-theme='snes-rpg'] .theme-name { font-size: 16px; }
+body[data-theme='snes-rpg'] .dlg-body h3 { color: #88e0ff; opacity: 1; }
+body[data-theme='snes-rpg'] .help-table td { border-bottom-color: rgba(255, 255, 255, .15); }
+body[data-theme='snes-rpg'] .form-hint, body[data-theme='snes-rpg'] .theme-desc { font-size: 14px; }
+body[data-theme='snes-rpg'] .btn { border: 2px solid #f8f8f8; border-radius: 6px; background: #182890; color: #f8f8f8; font-size: 16px; padding: 2px 12px; }
+body[data-theme='snes-rpg'] .btn:hover { color: #f8d030; border-color: #f8d030; }
+body[data-theme='snes-rpg'] .btn.primary { background: #f8d030; border-color: #f8f8f8; color: #101018; text-shadow: none; }
+body[data-theme='snes-rpg'] .theme-card { border-color: #6878c8; border-radius: 8px; text-shadow: none; }
+body[data-theme='snes-rpg'] .theme-card.active { border-color: #f8d030; box-shadow: none; }
+body[data-theme='snes-rpg'] .form-row select, body[data-theme='snes-rpg'] .form-row input[type=number] { background: #182890; color: #fff; border: 2px solid #f8f8f8; font-size: 16px; }
+
+/* library */
+body[data-theme='snes-rpg'] .lib-toolbar { background: var(--snes-win); box-shadow: var(--snes-frame); margin: 6px; border-radius: 8px; border-bottom: 0; font-size: 16px; }
+body[data-theme='snes-rpg'] .lib-heading { font-size: 16px; font-weight: normal; color: #f8d030; }
+body[data-theme='snes-rpg'] .lib-search, body[data-theme='snes-rpg'] .lib-sort { background: #182890; color: #fff; border: 2px solid #f8f8f8; border-radius: 6px; font-size: 16px; }
+body[data-theme='snes-rpg'] .lib-list { background: var(--snes-win); box-shadow: var(--snes-frame); margin: 6px; border-radius: 10px; }
+body[data-theme='snes-rpg'] .lib-row, body[data-theme='snes-rpg'] .lib-row-title, body[data-theme='snes-rpg'] .lib-detail, body[data-theme='snes-rpg'] .lib-welcome { font-size: 16px; font-weight: normal; }
+body[data-theme='snes-rpg'] .lib-row.selected, body[data-theme='snes-rpg'] .lib-list:focus .lib-row.selected { background: rgba(255, 255, 255, .16); color: #f8d030; border-color: transparent; }
+body[data-theme='snes-rpg'] .lib-detail, body[data-theme='snes-rpg'] .lib-welcome { background: var(--snes-win); box-shadow: var(--snes-frame); border: 0; border-radius: 10px; margin: 6px; }
+body[data-theme='snes-rpg'] .lib-detail-title { font-size: 16px; font-weight: normal; color: #f8d030; }

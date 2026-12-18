@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('lantern', {
   ifdbSet: (hash, tuid) => ipcRenderer.invoke('library:ifdb-set', hash, tuid),
   ifdbReset: (hash) => ipcRenderer.invoke('library:ifdb-reset', hash),
   reveal: (p) => ipcRenderer.invoke('library:reveal', p),
+  musicSearch: (query, minDuration) => ipcRenderer.invoke('music:search', query, minDuration),
   openExternal: (url) => ipcRenderer.invoke('app:open-external', url),
   appInfo: () => ipcRenderer.invoke('app:info'),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
