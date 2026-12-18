@@ -9,7 +9,7 @@ import { MapView } from './mapview.js'
 import { THEMES, CRT_THEMES, FONT_CHOICES } from './themes.js'
 import { LibraryView } from './library.js'
 import { Updater } from './update.js'
-import { MusicPlayer, PRESETS } from './music.js'
+import { MusicPlayer, MOODS } from './music.js'
 import { WalkthroughPopup } from './walkthrough.js'
 
 const api = window.lantern
@@ -793,7 +793,7 @@ function showSettings() {
 
   const mb = h('button', 'btn', T('Musik & Ambiente …'))
   mb.addEventListener('click', () => { closeDialog(); toggleMusicPanel(true) })
-  body.appendChild(row(T('Hintergrundmusik'), mb, T('Freie Musik und Naturgeräusche von Wikimedia Commons, auch eigene Streams (F8).')))
+  body.appendChild(row(T('Hintergrundmusik'), mb, T('Suche in freier Musik, Klängen und Internetradios, mit Favoriten und eigenen Streams (F8).')))
 
   body.appendChild(h('h3', '', T('Bibliothek')))
   const folders = s.libraryFolders || []
@@ -882,13 +882,14 @@ function showHelp() {
 // ---------------------------------------------------------------- background music & ambience
 
 let music = null
+const musicUi = { query: '', source: 'free', kind: '', results: [], more: false, page: 1, busy: false, error: '', note: '', tab: 'search' }
 
 function initMusic() {
   music = new MusicPlayer({
     api,
     getSettings: () => state.settings,
     updateSettings,
-    onChange: () => renderMusicPanel(),
+    onChange: () => renderMusicChannels(),
   })
   music.resumeIfWanted()
 }
@@ -897,8 +898,11 @@ function toggleMusicPanel(force) {
   const p = $('#musicpanel')
   const show = force === undefined ? p.classList.contains('hidden') : force
   p.classList.toggle('hidden', !show)
-  if (show) renderMusicPanel(true)
-  else if (state.display) state.display.focusInput()
+  if (show) {
+    renderMusicPanel()
+    const q = p.querySelector('.mp-query')
+    if (q) q.focus()
+  } else if (state.display) state.display.focusInput()
 }
 
 function fmtTime(sec) {
@@ -907,85 +911,166 @@ function fmtTime(sec) {
   return `${m}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
 }
 
+function externalLink(text, url, cls = 'mp-link') {
+  const a = h('a', cls, text)
+  a.href = '#'
+  a.title = url
+  a.addEventListener('click', (e) => { e.preventDefault(); api.openExternal(url) })
+  return a
+}
+
+function trackCredit(t) {
+  const bits = [t.author, t.license, t.source, t.type === 'radio' ? T('live') : fmtTime(t.duration)].filter(Boolean)
+  return bits.join(' · ')
+}
+
 function musicChannelUi(kind, title) {
   const s = state.settings
   const ch = music.channels[kind]
   const box = h('div', `mp-channel mp-${kind}${ch.playing ? ' playing' : ''}`)
-  box.dataset.kind = kind
-  box.appendChild(h('div', 'mp-title', title))
-  const ctl = h('div', 'mp-controls')
-  const sel = h('select', 'mp-preset')
-  const presetKey = kind === 'music' ? 'bgmMusicPreset' : 'bgmAmbPreset'
-  const groupStd = h('optgroup')
-  groupStd.label = 'Wikimedia Commons'
-  for (const p of PRESETS[kind]) {
-    const o = h('option', '', T(p.name))
-    o.value = p.id
-    groupStd.appendChild(o)
-  }
-  sel.appendChild(groupStd)
-  const custom = (s.bgmCustom || []).filter(c => c.kind === kind)
-  if (custom.length) {
-    const g = h('optgroup')
-    g.label = T('Eigene Quellen')
-    for (const c of custom) { const o = h('option', '', c.name); o.value = `custom:${c.url}`; g.appendChild(o) }
-    sel.appendChild(g)
-  }
-  sel.value = s[presetKey]
-  if (sel.selectedIndex < 0) sel.selectedIndex = 0
-  sel.addEventListener('change', () => music.setPreset(kind, sel.value))
+  const top = h('div', 'mp-controls')
+  top.appendChild(h('span', 'mp-title', title))
   const play = h('button', 'mp-btn mp-play', ch.playing ? '❚❚' : '▶')
   play.title = ch.playing ? T('Pause') : T('Abspielen')
+  play.disabled = !ch.track
   play.addEventListener('click', () => music.toggle(kind))
   const next = h('button', 'mp-btn mp-next', '⏭')
   next.title = T('Nächster Titel')
+  next.disabled = !ch.playing || !ch.queue.length
   next.addEventListener('click', () => music.skip(kind))
   const vol = h('input', 'mp-vol')
   vol.type = 'range'; vol.min = 0; vol.max = 100; vol.step = 5
   vol.value = s[kind === 'music' ? 'bgmMusicVolume' : 'bgmAmbVolume'] ?? 50
   vol.title = T('Lautstärke')
   vol.addEventListener('input', () => music.setVolume(kind, +vol.value))
-  ctl.append(sel, play, next, vol)
-  box.appendChild(ctl)
+  top.append(play, next, vol)
+  box.appendChild(top)
   const now = h('div', 'mp-now')
   if (ch.status) now.appendChild(h('span', 'mp-status', ch.status))
-  else if (ch.track) {
+  if (ch.track) {
     const t = ch.track
-    now.appendChild(h('span', 'mp-track', t.title))
-    const credit = [t.author, t.license].filter(Boolean).join(' · ')
-    if (credit) now.appendChild(h('span', 'mp-credit', credit))
-    if (t.duration) now.appendChild(h('span', 'mp-credit', fmtTime(t.duration)))
-    if (t.page) {
-      const a = h('a', 'mp-link', T('Quelle ↗'))
-      a.href = '#'
-      a.title = t.page
-      a.addEventListener('click', (e) => { e.preventDefault(); api.openExternal(t.page) })
-      now.appendChild(a)
-    }
-  } else now.appendChild(h('span', 'mp-status', T('Gestoppt')))
+    const line = h('div', 'mp-track-line')
+    line.appendChild(h('span', 'mp-track', t.title))
+    line.appendChild(favButton(t))
+    now.appendChild(line)
+    const credit = h('div', 'mp-credit', trackCredit(t))
+    if (t.page) { credit.append(' · '); credit.appendChild(externalLink(T('Quelle ↗'), t.page)) }
+    now.appendChild(credit)
+  } else if (!ch.status) now.appendChild(h('span', 'mp-status', T('Noch nichts gewählt – unten suchen.')))
   box.appendChild(now)
   return box
 }
 
-function renderMusicPanel(force) {
+function favButton(t) {
+  const fav = music.isFavorite(t)
+  const b = h('button', `mp-fav${fav ? ' on' : ''}`, fav ? '★' : '☆')
+  b.title = fav ? T('Aus den Favoriten entfernen') : T('Zu den Favoriten')
+  b.addEventListener('click', async (e) => {
+    e.stopPropagation()
+    await music.toggleFavorite(t)
+    renderMusicChannels()
+    renderMusicResults()
+  })
+  return b
+}
+
+function renderMusicChannels() {
   const btn = $('#music-btn')
   if (btn && music) btn.classList.toggle('active', music.anyPlaying)
   const p = $('#musicpanel')
-  if (!music || (p.classList.contains('hidden') && !force)) return
-  // Don't rebuild while the user drags a slider or types a URL
+  if (!music || p.classList.contains('hidden')) return
+  const wrap = p.querySelector('.mp-channels')
+  if (!wrap) return
+  // Keep a volume slider that is being dragged
   const a = document.activeElement
-  if (!force && a && p.contains(a) && (a.type === 'range' || a.type === 'url' || a.type === 'text' || a.tagName === 'SELECT')) {
+  if (a && wrap.contains(a) && a.type === 'range') {
     for (const kind of ['music', 'ambience']) {
-      const old = p.querySelector(`.mp-${kind}`)
-      if (!old) continue
+      const old = wrap.querySelector(`.mp-${kind}`)
       const fresh = musicChannelUi(kind, '')
       old.querySelector('.mp-now').replaceWith(fresh.querySelector('.mp-now'))
-      const pb = old.querySelector('.mp-play'), nb = fresh.querySelector('.mp-play')
-      pb.textContent = nb.textContent
+      old.querySelector('.mp-play').textContent = fresh.querySelector('.mp-play').textContent
       old.classList.toggle('playing', music.channels[kind].playing)
     }
     return
   }
+  wrap.innerHTML = ''
+  wrap.append(musicChannelUi('music', T('Musik')), musicChannelUi('ambience', T('Ambiente')))
+}
+
+async function runMusicSearch(more) {
+  const q = musicUi.query.trim()
+  if (!q) return
+  musicUi.tab = 'search'
+  musicUi.busy = true
+  musicUi.error = ''
+  musicUi.note = ''
+  if (!more) { musicUi.page = 1; musicUi.results = [] } else musicUi.page++
+  renderMusicResults()
+  const token = (musicUi.token = {})
+  try {
+    const res = await music.search({ query: q, source: musicUi.source, kind: musicUi.kind, page: musicUi.page })
+    if (token !== musicUi.token) return
+    musicUi.results = musicUi.results.concat(res.tracks)
+    musicUi.more = !!res.more
+    if (res.fallback) musicUi.note = T('Openverse war nicht erreichbar – Ergebnisse von Wikimedia Commons.')
+    if (!musicUi.results.length) musicUi.error = T('Nichts gefunden. Versuch es mit anderen (englischen) Suchwörtern.')
+  } catch (e) {
+    if (token !== musicUi.token) return
+    musicUi.error = /429/.test(String(e && e.message)) ? T('Zu viele Suchen in kurzer Zeit – bitte kurz warten.') : T('Die Suche ist gerade nicht erreichbar. Besteht eine Internetverbindung?')
+  }
+  musicUi.busy = false
+  renderMusicResults()
+}
+
+function resultRow(t, list) {
+  const r = h('div', `mp-result${t.type === 'radio' ? ' radio' : ''}`)
+  const info = h('div', 'mp-result-info')
+  const tl = h('div', 'mp-result-title', t.title)
+  tl.title = t.title
+  info.appendChild(tl)
+  info.appendChild(h('div', 'mp-credit', trackCredit(t)))
+  if (t.tags && t.tags.length) info.appendChild(h('div', 'mp-tags', t.tags.join(', ')))
+  const act = h('div', 'mp-result-act')
+  act.appendChild(favButton(t))
+  for (const [kind, label] of [['music', T('Musik')], ['ambience', T('Ambiente')]]) {
+    const b = h('button', `mp-btn mp-to-${kind}`, `▶ ${label}`)
+    b.title = kind === 'music' ? T('Im Musikkanal abspielen (die Liste läuft weiter)') : T('Im Ambiente-Kanal in Schleife abspielen')
+    b.addEventListener('click', () => {
+      const i = list.indexOf(t)
+      const rest = t.type === 'radio' ? [] : list.slice(i + 1).concat(list.slice(0, i)).filter(x => x.type !== 'radio')
+      music.start(kind, t, rest)
+    })
+    act.appendChild(b)
+  }
+  r.append(info, act)
+  return r
+}
+
+function renderMusicResults() {
+  const box = $('#musicpanel .mp-results')
+  if (!box) return
+  box.innerHTML = ''
+  for (const b of document.querySelectorAll('#musicpanel .mp-tab')) b.classList.toggle('active', b.dataset.tab === musicUi.tab)
+  if (musicUi.tab === 'favorites') {
+    const favs = state.settings.bgmFavorites || []
+    if (!favs.length) box.appendChild(h('div', 'mp-status', T('Noch keine Favoriten. Markiere Titel und Sender mit ☆.')))
+    for (const t of favs) box.appendChild(resultRow(t, favs))
+    return
+  }
+  if (musicUi.note) box.appendChild(h('div', 'mp-status', musicUi.note))
+  for (const t of musicUi.results) box.appendChild(resultRow(t, musicUi.results))
+  if (musicUi.busy) box.appendChild(h('div', 'mp-status', T('Suche …')))
+  else if (musicUi.error) box.appendChild(h('div', 'mp-status', musicUi.error))
+  else if (musicUi.more) {
+    const more = h('button', 'btn mp-more', T('Mehr Ergebnisse'))
+    more.addEventListener('click', () => runMusicSearch(true))
+    box.appendChild(more)
+  } else if (!musicUi.results.length) box.appendChild(h('div', 'mp-status', T('Suche nach Stimmung, Ort oder Genre – oder wähle oben eine Stimmung.')))
+}
+
+function renderMusicPanel() {
+  const p = $('#musicpanel')
+  if (!music) return
   p.innerHTML = ''
   const head = h('div', 'mp-head')
   head.appendChild(h('span', 'mp-heading', T('Musik & Ambiente')))
@@ -994,52 +1079,83 @@ function renderMusicPanel(force) {
   close.addEventListener('click', () => toggleMusicPanel(false))
   head.appendChild(close)
   p.appendChild(head)
-  p.appendChild(musicChannelUi('music', T('Musik')))
-  p.appendChild(musicChannelUi('ambience', T('Ambiente')))
+  p.appendChild(h('div', 'mp-channels'))
+
+  // search
+  const form = h('form', 'mp-search')
+  const q = h('input', 'mp-query')
+  q.type = 'search'
+  q.placeholder = T('Suchen: dungeon, rain, celtic, sci-fi …')
+  q.value = musicUi.query
+  q.addEventListener('input', () => { musicUi.query = q.value })
+  const go = h('button', 'btn primary', T('Suchen'))
+  go.type = 'submit'
+  form.append(q, go)
+  form.addEventListener('submit', (e) => { e.preventDefault(); runMusicSearch(false) })
+  p.appendChild(form)
+
+  const opts = h('div', 'mp-opts')
+  const src = select([['free', T('Freie Musik & Klänge')], ['radio', T('Internetradio')]], musicUi.source, (v) => { musicUi.source = v; kindSel.disabled = v === 'radio'; if (musicUi.query) runMusicSearch(false) })
+  src.className = 'mp-source'
+  const kindSel = select([['', T('Alles')], ['music', T('Nur Musik')], ['sound', T('Nur Geräusche')]], musicUi.kind, (v) => { musicUi.kind = v; if (musicUi.query) runMusicSearch(false) })
+  kindSel.className = 'mp-kind'
+  kindSel.disabled = musicUi.source === 'radio'
+  opts.append(src, kindSel)
+  p.appendChild(opts)
+
+  const moods = h('div', 'mp-moods')
+  for (const m of MOODS) {
+    const b = h('button', 'mp-mood', T(m.name))
+    b.title = m.q
+    b.addEventListener('click', () => {
+      musicUi.query = m.q
+      q.value = m.q
+      if (musicUi.source !== 'radio') { musicUi.kind = m.kind; kindSel.value = m.kind }
+      runMusicSearch(false)
+    })
+    moods.appendChild(b)
+  }
+  p.appendChild(moods)
+
+  const tabs = h('div', 'mp-tabs')
+  for (const [id, label] of [['search', T('Ergebnisse')], ['favorites', T('Favoriten')]]) {
+    const b = h('button', 'mp-tab', label)
+    b.dataset.tab = id
+    b.addEventListener('click', () => { musicUi.tab = id; renderMusicResults() })
+    tabs.appendChild(b)
+  }
+  p.appendChild(tabs)
+  p.appendChild(h('div', 'mp-results'))
 
   const add = h('details', 'mp-add')
-  add.appendChild(h('summary', '', T('Eigene Quelle hinzufügen …')))
-  const form = h('div', 'mp-add-form')
+  add.appendChild(h('summary', '', T('Eigene URL hinzufügen …')))
+  const af = h('div', 'mp-add-form')
   const url = h('input'); url.type = 'url'; url.placeholder = T('https://… (Datei oder Radio-Stream)')
   const name = h('input'); name.type = 'text'; name.placeholder = T('Name (optional)')
-  const kindSel = select([['music', T('Musik')], ['ambience', T('Ambiente')]], 'music', () => {})
-  const ok = h('button', 'btn', T('Hinzufügen'))
+  const ok = h('button', 'btn', T('Zu den Favoriten'))
   ok.addEventListener('click', async () => {
     const u = url.value.trim()
     if (!/^https?:\/\/\S+$/.test(u)) { toast(T('Bitte eine Adresse mit http:// oder https:// eingeben.')); return }
-    await music.addCustom(kindSel.value, name.value.trim(), u)
-    music.channels[kindSel.value].play()
-    music.rememberPlaying()
-    renderMusicPanel(true)
+    await music.addUrl(name.value.trim(), u)
+    url.value = ''; name.value = ''
+    musicUi.tab = 'favorites'
+    renderMusicResults()
   })
-  form.append(url, name, kindSel, ok)
-  add.appendChild(form)
-  const custom = state.settings.bgmCustom || []
-  if (custom.length) {
-    const list = h('div', 'mp-custom-list')
-    for (const c of custom) {
-      const r = h('div', 'mp-custom')
-      r.append(h('span', '', `${c.name} (${c.kind === 'music' ? T('Musik') : T('Ambiente')})`))
-      const del = h('button', 'mp-btn', '✕')
-      del.title = T('Entfernen')
-      del.addEventListener('click', async () => { await music.removeCustom(c.kind, c.url); renderMusicPanel(true) })
-      r.appendChild(del)
-      list.appendChild(r)
-    }
-    add.appendChild(list)
-  }
+  af.append(url, name, ok)
+  add.appendChild(af)
   p.appendChild(add)
 
   const opt = h('label', 'mp-option')
   opt.append(checkbox(state.settings.bgmResume, (v) => updateSettings({ bgmResume: v })), h('span', '', T('Beim Start weiterspielen')))
   p.appendChild(opt)
   const note = h('div', 'mp-note')
-  note.append(T('Aufnahmen von Wikimedia Commons – gemeinfrei oder unter freien Lizenzen (CC0, CC BY, CC BY-SA). Urheber und Lizenz stehen beim jeweiligen Titel.') + ' ')
-  const more = h('a', 'mp-link', 'commons.wikimedia.org ↗')
-  more.href = '#'
-  more.addEventListener('click', (e) => { e.preventDefault(); api.openExternal('https://commons.wikimedia.org/wiki/Category:Audio_files') })
-  note.appendChild(more)
+  note.append(T('Freie Musik und Klänge über Openverse (Jamendo, Freesound, ccMixter, Wikimedia Commons u. a.) unter Creative-Commons-Lizenzen, Sender über radio-browser.info. Urheber und Lizenz stehen beim jeweiligen Titel; Lizenzen mit „NC“ erlauben nur nicht-kommerzielle Nutzung.') + ' ')
+  note.appendChild(externalLink('openverse.org ↗', 'https://openverse.org/'))
+  note.append(' · ')
+  note.appendChild(externalLink('radio-browser.info ↗', 'https://www.radio-browser.info/'))
   p.appendChild(note)
+  renderMusicChannels()
+  renderMusicResults()
 }
 
 // ---------------------------------------------------------------- commands from menu / toolbar

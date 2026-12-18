@@ -912,13 +912,16 @@ body.crt #gameport { text-shadow: 0 0 var(--glow-r, 5px) var(--glow, rgba(255, 2
 /* ---------- background music & ambience ---------- */
 
 .topnav button.active { color: var(--accent); }
+#musicpanel.hidden { display: none; }
 #musicpanel {
   position: fixed;
   top: calc(var(--topbar-h, 40px) + 10px);
   right: 14px;
-  width: min(420px, 92vw);
+  width: min(480px, 94vw);
   max-height: calc(100vh - var(--topbar-h, 40px) - 30px);
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   padding: 12px 14px;
   background: var(--dlg-bg, var(--panel-bg));
   color: var(--dlg-fg, var(--panel-fg));
@@ -935,18 +938,40 @@ body.crt #gameport { text-shadow: 0 0 var(--glow-r, 5px) var(--glow, rgba(255, 2
 .mp-btn:hover { background: var(--chrome-hover); }
 .mp-close { border: 0; background: transparent; }
 .mp-channel { padding: 8px 0 10px; border-top: 1px solid var(--chrome-border); }
-.mp-title { font-size: .85em; text-transform: var(--h3-transform, uppercase); letter-spacing: .04em; opacity: .7; margin-bottom: 6px; }
+.mp-title { flex: 1; font-size: .85em; text-transform: var(--h3-transform, uppercase); letter-spacing: .04em; opacity: .7; }
 .mp-channel.playing .mp-title { color: var(--accent); opacity: 1; }
 .mp-controls { display: flex; align-items: center; gap: 6px; }
-.mp-preset {
-  flex: 1; min-width: 0; font: inherit; padding: 4px 6px; height: 28px;
+.mp-channel.playing .mp-play { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); text-shadow: none; }
+.mp-vol { width: 86px; accent-color: var(--accent); }
+.mp-now { margin-top: 4px; font-size: .9em; line-height: 1.4; min-height: 2.8em; }
+.mp-track-line { display: flex; align-items: center; gap: 6px; }
+.mp-track { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-btn:disabled { opacity: .4; cursor: default; }
+.mp-fav { border: 0; background: transparent; color: inherit; font-size: 1.15em; padding: 0 4px; opacity: .6; }
+.mp-fav.on { color: var(--accent); opacity: 1; }
+.mp-search { display: flex; gap: 6px; padding-top: 10px; border-top: 1px solid var(--chrome-border); }
+.mp-query, .mp-opts select {
+  flex: 1; min-width: 0; font: inherit; padding: 5px 8px;
   border: 1px solid var(--chrome-border); border-radius: var(--btn-radius, 6px);
   background: var(--input-bg, var(--panel-bg)); color: inherit;
 }
-.mp-channel.playing .mp-play { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); text-shadow: none; }
-.mp-vol { width: 86px; accent-color: var(--accent); }
-.mp-now { margin-top: 6px; font-size: .9em; line-height: 1.4; display: flex; flex-wrap: wrap; gap: 2px 8px; min-height: 1.4em; }
-.mp-track { font-weight: 600; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-opts { display: flex; gap: 6px; margin-top: 6px; }
+.mp-moods { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.mp-mood { border: 1px solid var(--chrome-border); background: transparent; color: inherit; border-radius: 999px; padding: 2px 9px; font-size: .88em; }
+.mp-mood:hover { background: var(--accent-soft); }
+.mp-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--chrome-border); }
+.mp-tab { border: 0; background: transparent; color: inherit; padding: 4px 10px; opacity: .65; border-bottom: 2px solid transparent; }
+.mp-tab.active { opacity: 1; border-bottom-color: var(--accent); }
+.mp-results { min-height: 80px; max-height: 38vh; overflow-y: auto; padding: 4px 0; flex: none; }
+.mp-results > .mp-status { display: block; padding: 8px 2px; }
+.mp-result { display: flex; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--chrome-border); }
+.mp-result-info { flex: 1; min-width: 0; }
+.mp-result-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-result .mp-credit, .mp-tags { font-size: .85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-tags { opacity: .5; }
+.mp-result-act { display: flex; align-items: center; gap: 4px; flex: none; }
+.mp-result-act .mp-btn { font-size: .85em; height: 24px; }
+.mp-more { margin: 8px auto; display: block; }
 .mp-credit, .mp-status { opacity: .7; }
 .mp-link { color: var(--link); text-decoration: none; }
 .mp-link:hover { text-decoration: underline; }
@@ -965,8 +990,10 @@ body.crt #gameport { text-shadow: 0 0 var(--glow-r, 5px) var(--glow, rgba(255, 2
 .mp-option input { accent-color: var(--accent); }
 .mp-note { font-size: .82em; opacity: .65; line-height: 1.4; }
 body[data-theme='snes-rpg'] #musicpanel { background: var(--snes-win); box-shadow: var(--snes-frame); border: 0; }
-body[data-theme='snes-rpg'] .mp-btn, body[data-theme='snes-rpg'] .mp-preset, body[data-theme='snes-rpg'] .mp-add-form input, body[data-theme='snes-rpg'] .mp-add-form select { border: 2px solid #f8f8f8; background: #182890; font-size: 16px; }
-body[data-theme='snes-rpg'] .mp-channel, body[data-theme='snes-rpg'] .mp-add, body[data-theme='snes-rpg'] .mp-option { border-top: 2px solid #a8a8b8; }
+body[data-theme='snes-rpg'] .mp-btn, body[data-theme='snes-rpg'] .mp-query, body[data-theme='snes-rpg'] .mp-opts select, body[data-theme='snes-rpg'] .mp-mood, body[data-theme='snes-rpg'] .mp-add-form input, body[data-theme='snes-rpg'] .mp-add-form select { border: 2px solid #f8f8f8; background: #182890; font-size: 16px; }
+body[data-theme='snes-rpg'] .mp-channel, body[data-theme='snes-rpg'] .mp-add, body[data-theme='snes-rpg'] .mp-option, body[data-theme='snes-rpg'] .mp-search { border-top: 2px solid #a8a8b8; }
+body[data-theme='snes-rpg'] .mp-result, body[data-theme='snes-rpg'] .mp-tabs { border-bottom-color: #6878c8; }
+body[data-theme='snes-rpg'] .mp-mood { font-size: 14px; }
 body[data-theme='snes-rpg'] .mp-title { color: #88e0ff; opacity: 1; font-size: 16px; }
 body[data-theme='snes-rpg'] .mp-note, body[data-theme='snes-rpg'] .mp-now { font-size: 14px; }
 body[data-theme='papyrus'] #musicpanel { background: var(--pap-fibres), #e9d6a6; }

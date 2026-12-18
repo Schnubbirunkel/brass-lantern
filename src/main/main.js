@@ -54,13 +54,12 @@ const DEFAULT_SETTINGS = {
   updateCheck: true,
   updateSkip: '',
   soundVolume: 80,
-  bgmMusicPreset: 'medieval',
   bgmMusicVolume: 40,
-  bgmAmbPreset: 'rain',
   bgmAmbVolume: 50,
   bgmResume: false,
   bgmPlaying: { music: false, ambience: false },
-  bgmCustom: [],
+  bgmLast: { music: null, ambience: null },
+  bgmFavorites: [],
   animations: true,
 }
 
@@ -476,7 +475,8 @@ function registerIpc() {
     if (f) shell.openPath(f)
   })
   ipcMain.handle('library:reveal', (_e, p) => shell.showItemInFolder(p))
-  ipcMain.handle('music:search', (_e, query, minDuration) => music.search((u, o) => net.fetch(u, o), app.getVersion(), String(query || ''), Number(minDuration) || 30))
+  ipcMain.handle('music:find', (_e, opts) => music.find((u, o) => net.fetch(u, o), app.getVersion(), opts || {}))
+  ipcMain.handle('music:radio-click', (_e, uuid) => music.radioClick((u, o) => net.fetch(u, o), app.getVersion(), uuid))
   ipcMain.handle('app:open-external', (_e, url) => { if (/^https?:\/\//.test(url)) shell.openExternal(url) })
   ipcMain.handle('library:open-dialog', () => openDialog() || null)
   ipcMain.handle('game:start', (_e, filePath) => startGame(filePath))

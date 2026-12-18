@@ -1,48 +1,39 @@
 // Background music and ambience player.
-// Two independent channels (music and ambience) that can play at the same time,
-// e.g. rain together with lute music. Tracks come from Wikimedia Commons, where
-// every file is freely licensed; title, author and licence are shown while a
-// track plays. Users can add their own stream or file URLs as well.
+// Two independent channels (music and ambience) that play at the same time,
+// e.g. a rainy night together with lute music. Tracks are found with a free
+// search over openly licensed music and sounds (Openverse: Jamendo, Freesound,
+// ccMixter, Wikimedia Commons …) and over internet radio stations
+// (radio-browser.info). Title, author and licence are shown while a track plays.
 
 import { t as T } from './i18n.js'
 
-// q = Commons search; min = shortest track in seconds worth playing
-export const PRESETS = {
-  music: [
-    { id: 'medieval', name: 'Mittelalterliche Musik', q: 'medieval music', min: 45 },
-    { id: 'lute', name: 'Laute & Renaissance', q: 'lute', min: 45 },
-    { id: 'harp', name: 'Harfe', q: 'harp music', min: 45 },
-    { id: 'guitar', name: 'Klassische Gitarre', q: 'classical guitar', min: 45 },
-    { id: 'piano', name: 'Klavier (Musopen)', q: 'Musopen piano', min: 60 },
-    { id: 'classical', name: 'Klassik (Musopen)', q: 'Musopen', min: 60 },
-    { id: 'organ', name: 'Orgel', q: 'organ prelude', min: 60 },
-    { id: 'folk', name: 'Volksmusik', q: 'folk music', min: 45 },
-  ],
-  ambience: [
-    { id: 'rain', name: 'Regen', q: 'incategory:"Sounds of rain"', min: 30 },
-    { id: 'thunder', name: 'Gewitter', q: 'incategory:"Audio files of thunder"', min: 20 },
-    { id: 'wind', name: 'Wind', q: 'incategory:"Recordings of wind"', min: 20 },
-    { id: 'fire', name: 'Kaminfeuer', q: 'crackling fire', min: 20 },
-    { id: 'sea', name: 'Meeresrauschen', q: 'ocean waves', min: 30 },
-    { id: 'stream', name: 'Bach & Wasser', q: 'stream water flowing', min: 30 },
-    { id: 'forest', name: 'Wald & Vögel', q: 'forest birds ambience', min: 30 },
-    { id: 'night', name: 'Nacht & Grillen', q: 'crickets night', min: 30 },
-    { id: 'crowd', name: 'Markt & Menschenmenge', q: 'crowd ambience', min: 30 },
-  ],
-}
+// Quick moods: one click fills the search. q is in English because most
+// of the catalogue is tagged in English.
+export const MOODS = [
+  { name: 'Taverne', q: 'tavern', kind: '' },
+  { name: 'Kerker', q: 'dungeon', kind: '' },
+  { name: 'Höhle', q: 'cave ambience', kind: 'sound' },
+  { name: 'Wald', q: 'forest ambience', kind: 'sound' },
+  { name: 'Regen', q: 'rain', kind: 'sound' },
+  { name: 'Gewitter', q: 'thunderstorm', kind: 'sound' },
+  { name: 'Meer', q: 'ocean waves', kind: 'sound' },
+  { name: 'Kaminfeuer', q: 'fireplace', kind: 'sound' },
+  { name: 'Stadt', q: 'city ambience', kind: 'sound' },
+  { name: 'Raumschiff', q: 'spaceship ambience', kind: 'sound' },
+  { name: 'Mittelalter', q: 'medieval', kind: 'music' },
+  { name: 'Keltisch', q: 'celtic', kind: 'music' },
+  { name: 'Episch', q: 'epic orchestral', kind: 'music' },
+  { name: 'Düster', q: 'dark ambient', kind: 'music' },
+  { name: 'Horror', q: 'horror', kind: 'music' },
+  { name: 'Mysteriös', q: 'mystery', kind: 'music' },
+  { name: 'Noir-Jazz', q: 'noir jazz', kind: 'music' },
+  { name: 'Synthwave', q: 'synthwave', kind: 'music' },
+  { name: 'Chiptune', q: 'chiptune', kind: 'music' },
+  { name: 'Lo-Fi', q: 'lofi', kind: 'music' },
+  { name: 'Klassik', q: 'classical', kind: 'music' },
+]
 
-const KEYS = {
-  music: { preset: 'bgmMusicPreset', volume: 'bgmMusicVolume' },
-  ambience: { preset: 'bgmAmbPreset', volume: 'bgmAmbVolume' },
-}
-
-function shuffle(a) {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
+const VOL = { music: 'bgmMusicVolume', ambience: 'bgmAmbVolume' }
 
 class Channel {
   constructor(kind, host) {
@@ -50,7 +41,6 @@ class Channel {
     this.host = host
     this.audio = new Audio()
     this.audio.preload = 'auto'
-    this.audio.crossOrigin = null
     this.queue = []
     this.track = null
     this.playing = false
@@ -59,85 +49,79 @@ class Channel {
     this.fade = null
     this.audio.addEventListener('ended', () => this.next())
     this.audio.addEventListener('error', () => this.onError())
-    this.audio.addEventListener('playing', () => { this.failures = 0; this.setStatus('') })
+    this.audio.addEventListener('playing', () => { this.failures = 0; this.failed = null; this.setStatus('') })
     this.audio.addEventListener('waiting', () => this.setStatus(T('Lädt …')))
   }
 
-  get settings() { return this.host.getSettings() }
-  get presetId() { return this.settings[KEYS[this.kind].preset] }
-  get volume() { return (this.settings[KEYS[this.kind].volume] ?? 50) / 100 }
-
-  preset() {
-    const id = this.presetId
-    const custom = (this.settings.bgmCustom || []).find(c => `custom:${c.url}` === id && c.kind === this.kind)
-    if (custom) return { id, name: custom.name, url: custom.url }
-    return PRESETS[this.kind].find(p => p.id === id) || PRESETS[this.kind][0]
-  }
+  get volume() { return (this.host.getSettings()[VOL[this.kind]] ?? 50) / 100 }
 
   setStatus(s) { this.status = s; this.host.changed() }
 
-  async load() {
-    const p = this.preset()
-    if (p.url) return [{ title: p.name, url: p.url, author: '', license: T('eigene Quelle'), page: '' }]
-    this.setStatus(T('Suche auf Wikimedia Commons …'))
-    const tracks = await this.host.api.musicSearch(p.q, p.min)
-    return shuffle(tracks.slice())
-  }
-
-  async play() {
+  // Play a track; the rest of the list follows when it ends (music) or on skip
+  start(track, rest = []) {
+    this.queue = rest.filter(t => t && t.id !== track.id)
     this.playing = true
-    this.host.changed()
-    if (this.track && this.audio.src && !this.audio.error) {
-      this.fadeTo(this.volume, 800, true)
-      return
-    }
-    await this.next()
+    this.failures = 0
+    this.load(track)
   }
 
-  async next() {
-    if (!this.playing) return
-    if (!this.queue.length) {
-      try {
-        this.queue = await this.load()
-      } catch (e) {
-        this.queue = []
-        this.setStatus(T('Keine Verbindung zu Wikimedia Commons.'))
-        this.stop(true)
-        return
-      }
-      if (!this.playing) return
-      if (!this.queue.length) {
-        this.setStatus(T('Nichts gefunden.'))
-        this.stop(true)
-        return
-      }
-    }
-    this.track = this.queue.shift()
-    // A single custom stream stays in the queue
-    if (this.track.license === T('eigene Quelle')) this.queue.push(this.track)
-    // Ambience recordings loop until the user skips; music moves on
-    this.audio.loop = this.kind === 'ambience'
-    this.audio.src = this.track.url
+  async load(track) {
+    this.track = track
+    this.status = ''
+    // Ambience and single streams loop until the user skips; music moves on
+    this.audio.loop = this.kind === 'ambience' && track.type !== 'radio'
+    this.audio.src = track.url
     this.audio.volume = 0
     this.host.changed()
+    this.host.remember(this.kind, track)
+    if (track.type === 'radio' && track.uuid) this.host.api.radioClick(track.uuid)
     try {
       await this.audio.play()
       this.fadeTo(this.volume, 1500)
     } catch (e) {
-      if (e && e.name === 'AbortError') return
+      // Only if this track is still the current one (a late rejection must not skip the next)
+      if ((e && e.name === 'AbortError') || this.track !== track) return
       this.onError()
     }
   }
 
+  play() {
+    if (!this.track) return false
+    this.playing = true
+    this.host.changed()
+    if (this.audio.src && !this.audio.error && this.track.type !== 'radio') {
+      this.fadeTo(this.volume, 800, true)
+    } else {
+      // Radio streams are restarted to be live again
+      this.load(this.track)
+    }
+    return true
+  }
+
+  next() {
+    if (!this.playing) return
+    if (!this.queue.length) {
+      // A single track starts over; a radio stream just keeps going
+      if (this.track && this.track.type !== 'radio') this.load(this.track)
+      return
+    }
+    const t = this.queue.shift()
+    if (this.track && this.kind === 'music' && this.track.type !== 'radio') this.queue.push(this.track)
+    this.load(t)
+  }
+
   onError() {
-    if (!this.playing || !this.audio.src) return
+    if (!this.playing || !this.audio.getAttribute('src')) return
+    // The error event and the rejected play() both report the same failure
+    if (this.failed === this.track) return
+    this.failed = this.track
     this.failures++
-    if (this.failures > 4) {
+    if (this.failures > 4 || !this.queue.length) {
       this.setStatus(T('Diese Quelle lässt sich nicht abspielen.'))
       this.stop(true)
       return
     }
-    this.next()
+    this.load(this.queue.shift())
   }
 
   fadeTo(target, ms, resume) {
@@ -168,17 +152,8 @@ class Channel {
     this.audio.pause()
     this.audio.removeAttribute('src')
     this.audio.load()
-    this.track = null
     if (!keepStatus) this.status = ''
     this.host.changed()
-  }
-
-  // Preset changed: start over with a fresh queue
-  reset() {
-    const was = this.playing
-    this.stop()
-    this.queue = []
-    if (was) this.play()
   }
 
   applyVolume() {
@@ -194,50 +169,58 @@ export class MusicPlayer {
     this.updateSettings = updateSettings
     this.onChange = onChange || (() => {})
     this.channels = { music: new Channel('music', this), ambience: new Channel('ambience', this) }
+    const last = getSettings().bgmLast || {}
+    for (const k of ['music', 'ambience']) if (last[k] && last[k].url) this.channels[k].track = last[k]
   }
 
   changed() { this.onChange() }
 
   get anyPlaying() { return this.channels.music.playing || this.channels.ambience.playing }
 
-  rememberPlaying() {
-    this.updateSettings({ bgmPlaying: { music: this.channels.music.playing, ambience: this.channels.ambience.playing } })
+  remember(kind, track) {
+    const last = { ...(this.getSettings().bgmLast || {}), [kind]: track }
+    this.updateSettings({ bgmLast: last, bgmPlaying: this.playingState() })
+  }
+
+  playingState() { return { music: this.channels.music.playing, ambience: this.channels.ambience.playing } }
+
+  rememberPlaying() { this.updateSettings({ bgmPlaying: this.playingState() }) }
+
+  search(opts) { return this.api.musicFind(opts) }
+
+  start(kind, track, list) {
+    this.channels[kind].start(track, list || [])
   }
 
   toggle(kind) {
     const c = this.channels[kind]
     if (c.playing) c.pause()
-    else c.play()
+    else if (!c.play()) return false
     this.rememberPlaying()
+    return true
   }
 
-  skip(kind) {
-    const c = this.channels[kind]
-    if (!c.playing) { c.play(); this.rememberPlaying(); return }
-    c.next()
-  }
-
-  async setPreset(kind, id) {
-    await this.updateSettings({ [KEYS[kind].preset]: id })
-    this.channels[kind].reset()
-  }
+  skip(kind) { this.channels[kind].next() }
 
   async setVolume(kind, v) {
-    await this.updateSettings({ [KEYS[kind].volume]: v })
+    await this.updateSettings({ [VOL[kind]]: v })
     this.channels[kind].applyVolume()
   }
 
-  async addCustom(kind, name, url) {
-    const list = (this.getSettings().bgmCustom || []).filter(c => !(c.url === url && c.kind === kind))
-    list.push({ kind, name: name || url.replace(/^https?:\/\//, '').slice(0, 40), url })
-    await this.updateSettings({ bgmCustom: list })
-    await this.setPreset(kind, `custom:${url}`)
+  isFavorite(track) { return (this.getSettings().bgmFavorites || []).some(f => f.id === track.id) }
+
+  async toggleFavorite(track) {
+    const favs = (this.getSettings().bgmFavorites || []).slice()
+    const i = favs.findIndex(f => f.id === track.id)
+    if (i >= 0) favs.splice(i, 1)
+    else favs.unshift(track)
+    await this.updateSettings({ bgmFavorites: favs })
   }
 
-  async removeCustom(kind, url) {
-    const list = (this.getSettings().bgmCustom || []).filter(c => !(c.url === url && c.kind === kind))
-    await this.updateSettings({ bgmCustom: list })
-    if (this.channels[kind].presetId === `custom:${url}`) await this.setPreset(kind, PRESETS[kind][0].id)
+  async addUrl(name, url) {
+    const track = { id: `url:${url}`, type: /\.(mp3|ogg|oga|opus|wav|flac|m4a|aac|webm)(\?|$)/i.test(url) ? 'track' : 'radio', title: name || url.replace(/^https?:\/\//, '').slice(0, 60), url, page: '', author: '', license: T('eigene Quelle'), source: T('Eigene URL'), duration: 0, tags: [] }
+    if (!this.isFavorite(track)) await this.toggleFavorite(track)
+    return track
   }
 
   resumeIfWanted() {
