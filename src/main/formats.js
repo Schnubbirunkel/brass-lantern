@@ -98,7 +98,7 @@ function detect(buf, filePath) {
 }
 
 function unescapeXml(s) {
-  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&')
+  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(?:x([0-9a-f]+)|(\d+));/gi, (m, hex, dec) => { const n = hex ? parseInt(hex, 16) : +dec; return n <= 0x10ffff ? String.fromCodePoint(n) : m }).replace(/&amp;/g, '&')
 }
 
 function xmlTag(xml, tag) {

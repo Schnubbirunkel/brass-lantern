@@ -354,7 +354,7 @@ export class LibraryView {
       results.appendChild(h('div', 'lib-none', T('Suche auf IFDB …')))
       const r = await api.ifdbSearch(input.value)
       results.innerHTML = ''
-      if (r.error) return results.appendChild(h('div', 'lib-none', `Fehler: ${r.error}`))
+      if (r.error) return results.appendChild(h('div', 'lib-none', T('Fehler: {msg}', { msg: r.error })))
       if (!r.results.length) return results.appendChild(h('div', 'lib-none', T('Keine Treffer.')))
       for (const g of r.results) {
         const row = h('button', 'ifdb-result')

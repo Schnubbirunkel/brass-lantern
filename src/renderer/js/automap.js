@@ -62,6 +62,11 @@ function norm(name) {
   return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ')
 }
 
+// The name the game uses for a room. It differs from the shown one once the player renamed it.
+function key(room) {
+  return room.key || norm(room.name)
+}
+
 function cleanName(s) {
   if (!s) return null
   let n = s.replace(/\s+/g, ' ').trim()
@@ -155,25 +160,27 @@ export class Automap {
   enter(name, dir, command, printedHeader = false, desc = null) {
     const cur = this.current
     let target = null
-    if (cur && norm(cur.name) === norm(name)) {
+    if (cur && key(cur) === norm(name)) {
       // Same name as the current room: only a move if a fresh, different room description
-      // was printed in reply to a movement command (mazes, long corridors …)
-      if (!(dir && printedHeader) || !desc || !cur.desc || norm(desc) === norm(cur.desc)) {
+      // was printed in reply to a movement command (mazes, long corridors …). A room the
+      // player renamed to tell it from others of that name doesn't need the difference.
+      const moved = dir && printedHeader && (cur.key || (desc && cur.desc && norm(desc) !== norm(cur.desc)))
+      if (!moved) {
         if (desc && !cur.desc) cur.desc = desc
         return false
       }
       const ex = cur.exits[dir]
-      if (ex && this.rooms[ex.to] && norm(this.rooms[ex.to].name) === norm(name)) target = this.rooms[ex.to]
-      if (!target) target = this.list().find(r => r !== cur && norm(r.name) === norm(name) && r.desc && norm(r.desc) === norm(desc))
+      if (ex && this.rooms[ex.to] && key(this.rooms[ex.to]) === norm(name)) target = this.rooms[ex.to]
+      if (!target) target = this.list().find(r => r !== cur && key(r) === norm(name) && !r.key && r.desc && norm(r.desc) === norm(desc))
       if (!target) target = this.createRoom(name, cur, dir)
     }
     if (!target && cur && dir) {
       const ex = cur.exits[dir]
-      if (ex && this.rooms[ex.to] && norm(this.rooms[ex.to].name) === norm(name)) target = this.rooms[ex.to]
+      if (ex && this.rooms[ex.to] && key(this.rooms[ex.to]) === norm(name)) target = this.rooms[ex.to]
     }
     if (!target) {
       {
-        const candidates = this.list().filter(r => norm(r.name) === norm(name))
+        const candidates = this.list().filter(r => key(r) === norm(name))
         if (candidates.length === 1) target = candidates[0]
         else if (candidates.length > 1) {
           target = cur && dir && candidates.find(r => r.exits[OPPOSITE[dir]] && r.exits[OPPOSITE[dir]].to === cur.id)
@@ -247,7 +254,9 @@ export class Automap {
   rename(id, name) {
     const r = this.room(id)
     if (!r || !name.trim()) return
+    if (!r.key) r.key = norm(r.name)
     r.name = name.trim()
+    if (norm(r.name) === r.key) delete r.key
     this.emit('edit')
   }
 
@@ -256,8 +265,8 @@ export class Automap {
     if (!r) return
     r.notes = notes
     if (this.notesByName) {
-      if (notes && notes.trim()) this.notesByName[norm(r.name)] = notes
-      else delete this.notesByName[norm(r.name)]
+      if (notes && notes.trim()) this.notesByName[key(r)] = notes
+      else delete this.notesByName[key(r)]
     }
     this.emit('notes')
   }
@@ -306,7 +315,7 @@ export class Automap {
     if (this.notesByName) {
       // Notes written since that save still apply
       for (const r of this.list()) {
-        const n = this.notesByName[norm(r.name)]
+        const n = this.notesByName[key(r)]
         if (n && !r.notes) r.notes = n
       }
     }
@@ -322,6 +331,7 @@ export class Automap {
     this.data = emptyMap()
     if (cur) {
       const r = this.createRoom(cur.name, null, null)
+      if (cur.key) { r.key = cur.key; r.notes = cur.notes }
       this.data.current = r.id
     }
     this.emit('edit')

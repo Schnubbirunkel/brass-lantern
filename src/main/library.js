@@ -4,6 +4,7 @@
 const fs = require('fs')
 const path = require('path')
 const formats = require('./formats')
+const { t: T } = require('./i18n')
 
 const SCAN_EXTENSIONS = new Set(formats.EXTENSIONS.filter(e => e !== 'dat'))
 const MAX_FILES = 5000
@@ -11,6 +12,7 @@ const MAX_DEPTH = 8
 const IFDB_BASE = process.env.LANTERN_IFDB_BASE || 'https://ifdb.org'
 const USER_AGENT = 'BrassLantern/1.1 (interactive fiction interpreter; +https://ifdb.org/api)'
 const RETRY_NOT_FOUND = 14 * 24 * 3600 * 1000
+const RETRY_ERROR = 3600 * 1000 // e.g. no connection
 // Bumped when the matching gets better, so stories cached as "not found" are looked up again
 const MATCHER = 2
 // Magnetic Scrolls games came out 1985–1992 (including the Magnetic Windows Collection)
@@ -126,7 +128,7 @@ class Library {
     if (!c) return true
     if (c.status === 'manual' || c.status === 'found') return false
     if (c.status === 'notfound' && (c.matcher || 1) < MATCHER) return true
-    return Date.now() - (c.fetched || 0) > RETRY_NOT_FOUND
+    return Date.now() - (c.fetched || 0) > (c.status === 'error' ? RETRY_ERROR : RETRY_NOT_FOUND)
   }
 
   queueSync(entries, force = false) {
@@ -145,7 +147,9 @@ class Library {
       try {
         await this.syncOne(e)
       } catch (err) {
-        this.ifdb[e.hash] = { status: 'error', fetched: Date.now(), error: String(err.message || err) }
+        // Keep what we already know when IFDB can't be reached
+        const known = this.ifdb[e.hash]
+        if (!known || !known.data) this.ifdb[e.hash] = { status: 'error', fetched: Date.now(), error: String(err.message || err) }
       }
       this.saveIfdb()
       this.emit({ kind: 'entry', hash: e.hash, pending: this.syncQueue.length })
@@ -158,7 +162,7 @@ class Library {
   async getJson(url) {
     const res = await this.fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } })
     if (res.status === 404) return null
-    if (!res.ok) throw new Error(`IFDB antwortet mit HTTP ${res.status}`)
+    if (!res.ok) throw new Error(T('IFDB antwortet mit HTTP {n}', { n: res.status }))
     const data = await res.json()
     if (data && data.error) return null
     return data
@@ -175,6 +179,13 @@ class Library {
   }
 
   async syncOne(e) {
+    // An entry chosen by the user is refreshed, never replaced by an automatic match
+    const known = this.ifdb[e.hash]
+    if (known && known.status === 'manual' && known.data && known.data.tuid) {
+      const same = await this.fetchGame(`id=${encodeURIComponent(known.data.tuid)}`)
+      if (same && same.bibliographic) await this.storeGame(e.hash, same, 'manual')
+      return
+    }
     let game = null
     let via = null
     for (const ifid of e.ifids || []) {
@@ -201,6 +212,7 @@ class Library {
       }
     }
     if (!game) {
+      if (known && known.data) return
       this.ifdb[e.hash] = { status: 'notfound', fetched: Date.now(), matcher: MATCHER }
       return
     }
@@ -224,7 +236,7 @@ class Library {
 
   async setManual(hash, tuid) {
     const game = await this.fetchGame(`id=${encodeURIComponent(tuid)}`)
-    if (!game || !game.bibliographic) throw new Error('Eintrag nicht gefunden')
+    if (!game || !game.bibliographic) throw new Error(T('Eintrag nicht gefunden'))
     if (!this.ifdb[hash] || !this.ifdb[hash].data || this.ifdb[hash].data.tuid !== tuid) this.clearSolutions(hash)
     await this.storeGame(hash, game, 'manual')
     this.saveIfdb()
@@ -252,6 +264,9 @@ class Library {
           fs.writeFileSync(path.join(this.coverDir, cover), Buffer.from(await res.arrayBuffer()))
         }
       } catch { cover = null }
+      // The picture could not be loaded: keep the one from last time
+      const old = this.ifdb[hash]
+      if (!cover && old && old.cover && old.data && old.data.tuid === ifdb.tuid) cover = old.cover
     }
     this.ifdb[hash] = {
       status: via === 'manual' ? 'manual' : 'found',
@@ -307,7 +322,7 @@ class Library {
   async loadSolution(hash, index) {
     const list = await this.solutionsFor(hash)
     const s = list[index]
-    if (!s) throw new Error('Lösung nicht gefunden')
+    if (!s) throw new Error(T('Lösung nicht gefunden'))
     let file = this.solutionFile(hash, index)
     if (!file) {
       const res = await this.fetch(s.url, { headers: { 'User-Agent': USER_AGENT } })

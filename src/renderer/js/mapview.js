@@ -407,8 +407,11 @@ export class MapView {
       x1 = Math.max(x1, cx + BOX_W / 2); y1 = Math.max(y1, cy + BOX_H / 2)
       for (const d of DIRS) {
         const ex = r.exits[d]
-        if (!ex || d === 'up' || d === 'down' || !ids.has(ex.to) || ex.to < r.id) continue
-        const [tx, ty] = this.pos(map.room(ex.to))
+        if (!ex || d === 'up' || d === 'down' || !ids.has(ex.to) || !map.room(ex.to)) continue
+        // Two-way passages are drawn once, one-way ones always
+        const to = map.room(ex.to)
+        if (to.id < r.id && DIRS.some(o => o !== 'up' && o !== 'down' && to.exits[o] && to.exits[o].to === r.id)) continue
+        const [tx, ty] = this.pos(to)
         svg('line', { x1: cx, y1: cy, x2: tx, y2: ty }, this.miniEdges)
       }
     }
@@ -507,7 +510,7 @@ export class MapView {
   changeLevel(delta) {
     const levels = this.map.levels()
     if (!levels.length) return
-    const z = this.viewZ + delta
+    const z = Math.max(levels[0], Math.min(levels[levels.length - 1], this.viewZ + delta))
     this.followZ = false
     this.viewZ = z
     this.render()
@@ -748,7 +751,7 @@ export class MapView {
 
   exportSVG() {
     const rooms = this.map.list()
-    if (!rooms.length) return null
+    if (!rooms.some(r => r.z === this.viewZ)) return null
     const clone = this.svg.cloneNode(true)
     const world = clone.querySelector('.map-world')
     const z = this.viewZ

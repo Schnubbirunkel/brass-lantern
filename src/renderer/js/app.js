@@ -166,10 +166,9 @@ async function chooseStory() {
 
 async function openStory(path) {
   if (state.game && state.display && !state.display.disabled) {
-    if (state.game.path !== path) {
-      const ok = await api.confirm({ message: T('Laufendes Spiel beenden?'), detail: T('Nicht gespeicherter Fortschritt geht verloren.'), ok: T('Beenden und öffnen') })
-      if (!ok) return
-    }
+    const same = state.game.path === path
+    const ok = await api.confirm({ message: same ? T('Spiel neu starten?') : T('Laufendes Spiel beenden?'), detail: T('Nicht gespeicherter Fortschritt geht verloren.'), ok: same ? T('Neu starten') : T('Beenden und öffnen') })
+    if (!ok) return
   }
   const res = await api.startGame(path)
   if (res.error) {
@@ -334,7 +333,8 @@ function onTurn(turn) {
   const restore = state.pendingRestore
   if (restore && map) {
     state.pendingRestore = undefined
-    const text = turn.paragraphs.map(p => p.text).join(' ')
+    // Only the game's answer counts; a room description may well say "can't"
+    const text = turn.paragraphs.map(p => p.text.trim()).find(Boolean) || ''
     const failed = /\b(failed|fail|fehlgeschlagen|nicht geladen|can't|cannot|unable)\b/i.test(text)
     if (!failed) {
       if (restore.map) map.replace(restore.map)
@@ -466,7 +466,7 @@ async function exportMap() {
   if (!state.mapView || !state.automap) return
   const svg = state.mapView.exportSVG()
   if (!svg) return toast(T('Die Karte ist noch leer.'))
-  const ok = await api.saveText({ title: T('Karte exportieren'), name: `${state.game ? state.game.title : T('Karte')} – Karte.svg`, filters: [{ name: 'SVG', extensions: ['svg'] }], content: svg })
+  const ok = await api.saveText({ title: T('Karte exportieren'), name: `${state.game ? state.game.title : T('Karte')} – ${T('Karte')}.svg`, filters: [{ name: 'SVG', extensions: ['svg'] }], content: svg })
   if (ok) toast(T('Karte gespeichert.'))
 }
 
@@ -493,7 +493,8 @@ function collectWords(text) {
   }
 }
 
-const META_DE = [
+// Built on demand, because the language can change while the app runs
+const META = () => [
   ['/map', T('Karte ein-/ausblenden')],
   ['/goto', T('Zu einem bekannten Raum gehen: /goto Küche')],
   ['/note', T('Notiz zum aktuellen Raum: /note Schlüssel unter der Matte')],
@@ -503,8 +504,6 @@ const META_DE = [
   ['/clearmap', T('Karte zurücksetzen')],
   ['/help', T('Hilfe anzeigen')],
 ]
-
-function META() { return META_DE.map(([k, v]) => [k, T(v)]) }
 
 function completions(input) {
   const value = input.value
@@ -554,8 +553,9 @@ function applyCompletion(input, c, word) {
   const value = input.value
   const caret = input.selectionStart ?? value.length
   const after = value.slice(caret)
-  const add = c.kind === 'room' ? word : `${word} `
-  input.value = value.slice(0, c.start) + add + after.replace(/^\S*/, '')
+  const rest = after.replace(/^\S*/, '')
+  const add = c.kind === 'room' || /^\s/.test(rest) ? word : `${word} `
+  input.value = value.slice(0, c.start) + add + rest
   const pos = c.start + add.length
   input.setSelectionRange(pos, pos)
   suggest(input)
@@ -565,19 +565,19 @@ function tabComplete(input, back) {
   if (!state.tabCycle) {
     const c = completions(input)
     if (!c.list || !c.list.length) return
-    state.tabCycle = { c, index: 0, base: input.value }
+    state.tabCycle = { c, index: 0, base: input.value, caret: input.selectionStart ?? input.value.length }
   } else {
     const n = state.tabCycle.c.list.length
     state.tabCycle.index = (state.tabCycle.index + (back ? n - 1 : 1)) % n
-    input.value = state.tabCycle.base
-    input.setSelectionRange(input.value.length, input.value.length)
   }
-  const { c, index } = state.tabCycle
+  const { c, index, base, caret } = state.tabCycle
   const word = c.list[index]
-  const value = input.value
-  const add = c.kind === 'room' ? word : `${word} `
-  input.value = value.slice(0, c.start) + add
-  input.setSelectionRange(input.value.length, input.value.length)
+  // Keep what follows the word being completed
+  const after = base.slice(caret).replace(/^\S*/, '')
+  const add = c.kind === 'room' || /^\s/.test(after) ? word : `${word} `
+  input.value = base.slice(0, c.start) + add + after
+  const pos = c.start + add.length
+  input.setSelectionRange(pos, pos)
   const cycle = state.tabCycle
   const s = $('#suggest')
   ;[...s.querySelectorAll('.sugg')].forEach((el, i) => el.classList.toggle('first', i === index))
@@ -864,7 +864,7 @@ function showHelp() {
     ['Strg/⌘ + Plus/Minus', T('Schrift größer/kleiner')],
     ['Strg/⌘ + ,', T('Einstellungen')],
   ]
-  for (const [k, v] of rows) { const tr = h('tr'); tr.append(h('td', '', k), h('td', '', v)); t1.appendChild(tr) }
+  for (const [k, v] of rows) { const tr = h('tr'); tr.append(h('td', '', T(k)), h('td', '', v)); t1.appendChild(tr) }
   body.appendChild(t1)
   body.appendChild(h('h3', '', T('Befehle von Brass Lantern')))
   const t2 = h('table', 'help-table')
@@ -1201,7 +1201,7 @@ async function command(cmd, value) {
     }
     case 'transcript': {
       if (!state.display) return
-      const ok = await api.saveText({ title: T('Transkript speichern'), name: `${state.game.title} – Transkript.txt`, filters: [{ name: 'Text', extensions: ['txt'] }], content: state.display.transcriptText() })
+      const ok = await api.saveText({ title: T('Transkript speichern'), name: `${state.game.title} – ${T('Transkript')}.txt`, filters: [{ name: 'Text', extensions: ['txt'] }], content: state.display.transcriptText() })
       if (ok) toast(T('Transkript gespeichert.'))
       break
     }
@@ -1209,7 +1209,8 @@ async function command(cmd, value) {
 }
 
 api.on('app:command', ({ cmd, value }) => command(cmd, value))
-api.on('app:open-file', (p) => openStory(p))
+// A story opened from the file manager arrives while the app is still starting up
+api.on('app:open-file', async (p) => { await ready; openStory(p) })
 
 // ---------------------------------------------------------------- wiring
 
@@ -1286,7 +1287,7 @@ async function init() {
 }
 
 window.addEventListener('beforeunload', flushMapSave)
-init()
+const ready = init()
 
 // For automated tests
 window.__lantern = { state, openStory, command, travelTo, parseDirection, walkthrough, get music() { return music } }

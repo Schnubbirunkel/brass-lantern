@@ -84,6 +84,8 @@ Section "Brass Lantern" SecMain
   !insertmacro Assoc t3
   !insertmacro Assoc hex
   !insertmacro Assoc taf
+  !insertmacro Assoc blb
+  !insertmacro Assoc mag
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
@@ -113,6 +115,8 @@ Section "Uninstall"
   !insertmacro UnAssoc t3
   !insertmacro UnAssoc hex
   !insertmacro UnAssoc taf
+  !insertmacro UnAssoc blb
+  !insertmacro UnAssoc mag
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 

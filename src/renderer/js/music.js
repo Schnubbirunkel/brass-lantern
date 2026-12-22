@@ -62,6 +62,7 @@ class Channel {
     this.queue = rest.filter(t => t && t.id !== track.id)
     this.playing = true
     this.failures = 0
+    this.failed = null
     this.load(track)
   }
 
@@ -88,6 +89,8 @@ class Channel {
   play() {
     if (!this.track) return false
     this.playing = true
+    this.failures = 0
+    this.failed = null
     this.host.changed()
     if (this.audio.src && !this.audio.error && this.track.type !== 'radio') {
       this.fadeTo(this.volume, 800, true)

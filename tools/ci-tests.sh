@@ -6,10 +6,12 @@ python3 tools/check-i18n.py
 node test/magnetic-ifdb.test.mjs
 node test/music-live.mjs || true
 node test/solutions.test.mjs
+node test/library-sync.test.mjs
 mkdir -p test/stories
 cp -n test/fixtures/advent.z5 test/fixtures/advent.ulx test/stories/ 2>/dev/null || true
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/smoke.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/savemap.mjs
+xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/regressions.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/dragstatus.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/minimap.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/sound.mjs

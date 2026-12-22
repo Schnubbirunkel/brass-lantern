@@ -7,6 +7,9 @@
 //              hands it to the user (portable zip, .deb)
 
 const { app, net, shell } = require('electron')
+const { Readable } = require('stream')
+const { pipeline } = require('stream/promises')
+const { t: T } = require('./i18n')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
@@ -83,22 +86,18 @@ async function download(info, onProgress) {
   const res = await net.fetch(info.asset.url, { headers: { 'User-Agent': UA } })
   if (!res.ok || !res.body) throw new Error(`Download: HTTP ${res.status}`)
   const total = Number(res.headers.get('content-length')) || info.asset.size || 0
-  const out = fs.createWriteStream(file + '.part')
-  const reader = res.body.getReader()
   let done = 0
   let last = 0
-  try {
-    for (;;) {
-      const { value, done: finished } = await reader.read()
-      if (finished) break
-      done += value.length
-      if (!out.write(Buffer.from(value))) await new Promise(r => out.once('drain', r))
+  // pipeline also reports write errors, e.g. a full disk
+  await pipeline(Readable.fromWeb(res.body), async function * (chunks) {
+    for await (const chunk of chunks) {
+      done += chunk.length
       const now = Date.now()
       if (now - last > 100) { last = now; onProgress && onProgress(done, total) }
+      yield chunk
     }
-  } finally {
-    await new Promise(r => out.end(r))
-  }
+  }, fs.createWriteStream(file + '.part'))
+  if (info.asset.size && done !== info.asset.size) throw new Error(T('Der Download ist unvollständig.'))
   fs.renameSync(file + '.part', file)
   onProgress && onProgress(done, total)
   return file
@@ -118,9 +117,10 @@ async function install(info, file) {
       const script = path.join(path.dirname(file), 'update.cmd')
       fs.writeFileSync(script, [
         '@echo off',
-        'timeout /t 2 /nobreak >nul',
-        `"${file}" /S`,
-        `start "" "${exe}"`,
+        'chcp 65001 >nul', // this file is UTF-8 (user names with umlauts)
+        'ping -n 3 127.0.0.1 >nul', // wait 2 s; "timeout" fails without a console
+        `"${file.replace(/%/g, '%%')}" /S`,
+        `start "" "${exe.replace(/%/g, '%%')}"`,
         '',
       ].join('\r\n'))
       detached('cmd.exe', ['/c', script])
@@ -146,7 +146,7 @@ async function install(info, file) {
         p.on('error', reject)
       })
       const newApp = fs.readdirSync(unpack).find(n => n.endsWith('.app'))
-      if (!newApp) throw new Error('Kein Programm im Download gefunden')
+      if (!newApp) throw new Error(T('Kein Programm im Download gefunden'))
       const script = path.join(path.dirname(file), 'update.sh')
       fs.writeFileSync(script, [
         '#!/bin/sh',

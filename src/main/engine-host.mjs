@@ -113,6 +113,8 @@ try {
       post,
       log: (text, error) => post({ kind: 'log', text, error }),
     })
+    // Events that arrived while the interpreter was still being loaded
+    for (const ev of GlkOte.pending.splice(0)) magnetic.event(ev)
     post({ kind: 'started' })
   } else {
   const mod = await import(pathToFileURL(engineFile).href)

@@ -1,6 +1,6 @@
 'use strict'
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, utilityProcess, nativeTheme, protocol, net } = require('electron')
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, utilityProcess, nativeTheme, protocol, net, screen } = require('electron')
 const fs = require('fs')
 const path = require('path')
 const formats = require('./formats')
@@ -99,11 +99,13 @@ function coverUrl(file) {
 
 let scanning = null
 async function libraryItems() {
+  // A scan that is still running may have started with other folders
+  while (scanning) await scanning.catch(() => {})
   const s = settings()
   const folders = (s.libraryFolders || []).filter(f => { try { return fs.statSync(f).isDirectory() } catch { return false } })
   const rec = recents()
   const extra = rec.map(r => r.path).filter(p => fs.existsSync(p))
-  if (!scanning) scanning = lib.scan(folders, s.libraryRecursive !== false, extra).finally(() => { scanning = null })
+  scanning = lib.scan(folders, s.libraryRecursive !== false, extra).finally(() => { scanning = null })
   const entries = await scanning
   const played = new Map(rec.map(r => [r.hash, r.lastPlayed]))
   const inFolder = (p) => folders.some(f => p === f || p.startsWith(f.endsWith(path.sep) ? f : f + path.sep))
@@ -362,6 +364,12 @@ function sanitize(name) {
 
 function createWindow() {
   const state = store.read('window.json', { width: 1280, height: 820 })
+  // Forget the position if that screen is gone (undocked laptop …)
+  if (state.x !== undefined && !screen.getAllDisplays().some(({ workArea: a }) =>
+    state.x + state.width > a.x + 80 && state.x < a.x + a.width - 80 && state.y >= a.y - 20 && state.y < a.y + a.height - 40)) {
+    delete state.x
+    delete state.y
+  }
   win = new BrowserWindow({
     width: state.width,
     height: state.height,
@@ -442,6 +450,7 @@ function registerIpc() {
   })
   ipcMain.handle('library:remove-folder', (_e, folder) => saveSettings({ libraryFolders: (settings().libraryFolders || []).filter(f => f !== folder) }))
   ipcMain.handle('library:sync', (_e, hash) => {
+    if (!settings().ifdbSync) return // switched off: send nothing to IFDB
     if (hash) {
       const e = libraryEntryByHash(hash)
       if (e) lib.queueSync([e], true)
@@ -499,7 +508,8 @@ function registerIpc() {
       const r = dialog.showOpenDialogSync(win, { title: T('{type} laden', { type: typeName }), defaultPath: dir, filters, properties: ['openFile'] })
       return r ? r[0] : null
     }
-    const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ').replace(':', '-')
+    const now = new Date()
+    const stamp = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace('T', ' ').replace(':', '-')
     const r = dialog.showSaveDialogSync(win, {
       title: T('{type} speichern', { type: typeName }),
       defaultPath: path.join(dir, `${sanitize(current.title)} ${stamp}.${ext}`),
@@ -515,7 +525,7 @@ function registerIpc() {
   ipcMain.handle('savemap:write', (_e, savePath, data) => { store.write(saveKey(savePath), { savePath, saved: Date.now(), map: data }) })
   ipcMain.handle('savemap:read', (_e, savePath) => { const r = store.read(saveKey(savePath), null); return r ? r.map : null })
   ipcMain.handle('file:save-text', (_e, opts) => {
-    const r = dialog.showSaveDialogSync(win, { title: opts.title, defaultPath: path.join(app.getPath('documents'), opts.name), filters: opts.filters })
+    const r = dialog.showSaveDialogSync(win, { title: opts.title, defaultPath: path.join(app.getPath('documents'), opts.name.replace(/[\\/:*?"<>|]+/g, '_')), filters: opts.filters })
     if (!r) return false
     fs.writeFileSync(r, opts.content)
     return true

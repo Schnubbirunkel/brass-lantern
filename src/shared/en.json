@@ -460,5 +460,10 @@
  "Synthwave": "Synthwave",
  "Chiptune": "Chiptune",
  "Lo-Fi": "Lo-fi",
- "Klassik": "Classical"
+ "Klassik": "Classical",
+ "IFDB antwortet mit HTTP {n}": "IFDB answers with HTTP {n}",
+ "Eintrag nicht gefunden": "Entry not found",
+ "Lösung nicht gefunden": "Walkthrough not found",
+ "Kein Programm im Download gefunden": "No application found in the download",
+ "Der Download ist unvollständig.": "The download is incomplete."
 }

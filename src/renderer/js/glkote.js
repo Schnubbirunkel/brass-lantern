@@ -85,13 +85,18 @@ export class Display {
     this.resizeObs.disconnect()
     if (this.timer) clearInterval(this.timer)
     clearTimeout(this.arrangeTimer)
+    for (const w of this.windows.values()) if (w.styleEl) w.styleEl.remove()
     this.port.innerHTML = ''
     this.windows.clear()
+    this.inputs.clear()
+    this.autoCommands = []
+    this.destroyed = true
   }
 
   // ---------- events ----------
 
   send(ev) {
+    if (this.destroyed) return
     if (this.disabled && ev.type !== 'specialresponse') return
     if (this.waiting) {
       if (ev.type === 'timer' || ev.type === 'arrange') {
@@ -103,6 +108,10 @@ export class Display {
     this.waiting = true
     ev.gen = this.gen
     if (ev.type === 'arrange' || ev.type === 'init') ev.metrics = this.metrics
+    // Half-typed lines: real-time games interrupt the input and offer the text again
+    const partial = {}
+    for (const [id, inp] of this.inputs) if (inp.type === 'line' && inp.el && inp.el.value) partial[id] = inp.el.value
+    if (Object.keys(partial).length) ev.partial = partial
     this.opts.send(ev)
   }
 
@@ -260,7 +269,7 @@ export class Display {
       seen.add(w.id)
       let win = this.windows.get(w.id)
       if (!win || win.type !== w.type) {
-        if (win) win.el.remove()
+        if (win) { win.el.remove(); if (win.styleEl) win.styleEl.remove() }
         win = this.createWindow(w)
         this.windows.set(w.id, win)
       }
@@ -309,6 +318,14 @@ export class Display {
     e.dataset.id = w.id
     this.port.appendChild(e)
     const win = { id: w.id, type: w.type, el: e, lines: [], styleEl: null }
+    // One listener per window: the runs of a grid line are cloned when it is laid out
+    e.addEventListener('click', (ev) => {
+      const link = ev.target.closest('[data-link]')
+      if (!link) return
+      ev.preventDefault()
+      const inp = this.inputs.get(w.id)
+      if (inp && inp.hyperlink) this.send({ type: 'hyperlink', window: w.id, value: Number(link.dataset.link) })
+    })
     if (w.type === 'buffer') {
       win.inner = el('div', 'buffer-inner')
       e.appendChild(win.inner)
@@ -437,11 +454,7 @@ export class Display {
     }
     if (run.hyperlink) {
       span.classList.add('hyperlink')
-      span.addEventListener('click', (e) => {
-        e.preventDefault()
-        const inp = this.inputs.get(win.id)
-        if (inp && inp.hyperlink) this.send({ type: 'hyperlink', window: win.id, value: run.hyperlink })
-      })
+      span.dataset.link = run.hyperlink
     }
     return span
   }
@@ -460,10 +473,7 @@ export class Display {
     else img.style.maxWidth = '100%'
     if (run.hyperlink) {
       img.classList.add('hyperlink')
-      img.addEventListener('click', () => {
-        const inp = this.inputs.get(win.id)
-        if (inp && inp.hyperlink) this.send({ type: 'hyperlink', window: win.id, value: run.hyperlink })
-      })
+      img.dataset.link = run.hyperlink
     }
     return img
   }
