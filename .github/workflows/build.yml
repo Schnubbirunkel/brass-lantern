@@ -111,7 +111,8 @@ jobs:
 
   mac:
     needs: version
-    runs-on: macos-latest
+    # Intel runner: builds both architectures and avoids the often full arm64 queue
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
