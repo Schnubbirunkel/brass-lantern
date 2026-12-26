@@ -7,12 +7,13 @@
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/app.css">
   <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/animations.css">
   <script type="module" src="js/app.js"></script>
 </head>
 <body data-theme="lectrote">
   <div id="app">
     <header id="topbar">
-      <div class="brand" title="Brass Lantern"><span class="brand-icon"></span><span class="brand-name">Brass Lantern</span></div>
+      <div class="brand" title="Brass Lantern"><span class="brand-icon lamp" aria-hidden="true"><i class="lamp-halo"></i><i class="lamp-glass"></i><i class="lamp-flame"></i><i class="lamp-frame"></i></span><span class="brand-name">Brass Lantern</span></div>
       <nav class="topnav">
         <button data-cmd="library" title="Bibliothek (Strg/⌘+L)"><u>B</u>ibliothek</button>
         <button data-cmd="open" title="Story öffnen (Strg/⌘+O)"><u>Ö</u>ffnen</button>
@@ -53,9 +54,11 @@
 
     <main id="game" class="screen hidden">
       <section id="play">
+        <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
         <div id="play-frame">
           <div class="frame-title"><span class="frame-close"></span><span class="frame-label" id="frame-label"></span></div>
           <div id="gameport"></div>
+          <div class="ambient-page" aria-hidden="true"><i></i></div>
           <div id="suggest" class="no-steal"></div>
         </div>
         <div id="gameover" class="hidden">

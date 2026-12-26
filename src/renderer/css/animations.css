@@ -1,0 +1,194 @@
+/* Brass Lantern – the burning lantern and small ambient animations per theme.
+
+   Rules for everything in here:
+   - quiet: low contrast, slow, never faster than about one change per second
+   - cheap: only opacity and transform move, apart from the outline of the current room
+   - decoration only: nothing moves or resizes the text, nothing takes clicks
+   - off with "Animationen" in the settings (body.no-anim) and with the system's
+     "reduce motion"; the lantern then simply burns steadily
+   Every animation ends in var(--amb-play), so the screenshots can hold them still. */
+
+/* ---------- lantern (logo and empty library) ---------- */
+
+.lamp { position: relative; --lamp-c: var(--lamp, var(--accent)); --lamp-light: #ffbe3d; --lamp-core: #fff6cf; }
+.lamp > i { position: absolute; pointer-events: none; }
+.lamp-frame {
+  inset: 0;
+  background: var(--lamp-c);
+  -webkit-mask: url('../img/lantern-frame.svg') center / contain no-repeat;
+  mask: url('../img/lantern-frame.svg') center / contain no-repeat;
+}
+.lamp-glass { left: 32%; right: 32%; top: 42%; bottom: 24%; background: var(--lamp-light); }
+.lamp-flame {
+  left: 41%; width: 18%; top: 47%; bottom: 27%;
+  background: var(--lamp-core);
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  transform-origin: 50% 100%;
+}
+.lamp-halo {
+  inset: -70%; top: -52%; bottom: -88%;
+  background: radial-gradient(circle, var(--lamp-light), transparent 68%);
+  opacity: var(--lamp-halo, .5);
+}
+
+@keyframes lamp-halo {
+  0%, 100% { opacity: var(--lamp-halo, .5); transform: scale(1); }
+  13% { opacity: calc(var(--lamp-halo, .5) * .82); transform: scale(.97); }
+  29% { opacity: calc(var(--lamp-halo, .5) * 1.12); transform: scale(1.04); }
+  46% { opacity: calc(var(--lamp-halo, .5) * .9); transform: scale(.99); }
+  58% { opacity: calc(var(--lamp-halo, .5) * .62); transform: scale(.93); }
+  67% { opacity: calc(var(--lamp-halo, .5) * 1.08); transform: scale(1.03); }
+  84% { opacity: calc(var(--lamp-halo, .5) * .86); transform: scale(.98); }
+}
+@keyframes lamp-glass { 0%, 100% { opacity: 1; } 22% { opacity: .86; } 41% { opacity: 1; } 58% { opacity: .68; } 70% { opacity: .96; } 86% { opacity: .84; } }
+@keyframes lamp-flame {
+  0%, 100% { transform: scale(1, 1); }
+  18% { transform: scale(.94, 1.1) skewX(3deg); }
+  37% { transform: scale(1.05, .92) skewX(-2deg); }
+  58% { transform: scale(.9, .78) skewX(-4deg); }
+  72% { transform: scale(1, 1.14) skewX(2deg); }
+}
+
+/* themes with a limited palette */
+body[data-theme^='dos-'] .lamp { --lamp-light: #ffff55; --lamp-core: #ffffff; --lamp-halo: 0; }
+body[data-theme='ega-rpg'] .lamp { --lamp-light: #ffff55; --lamp-core: #ffffff; --lamp-halo: .3; }
+body[data-theme^='dos-'] .lib-lantern, body[data-theme='ega-rpg'] .lib-lantern { --lamp: #aa5500; }
+body[data-theme='mac-classic'] .lamp { --lamp-light: #fff; --lamp-core: #000; }
+/* black and white: short rays instead of a glow */
+body[data-theme='mac-classic'] .lamp-halo {
+  inset: -25%; top: -7%; bottom: -43%;
+  background: repeating-conic-gradient(from 41deg, #000 0 8deg, transparent 8deg 30deg);
+  -webkit-mask: radial-gradient(circle, transparent 54%, #000 55% 68%, transparent 69%);
+  mask: radial-gradient(circle, transparent 54%, #000 55% 68%, transparent 69%);
+}
+body[data-theme='crt-green'] .lamp { --lamp: #55ff80; --lamp-light: #1c9c3f; --lamp-core: #b4ffc8; --lamp-halo: .55; }
+body[data-theme='crt-amber'] .lamp { --lamp: #ffc23a; --lamp-light: #b37a00; --lamp-core: #ffe99f; --lamp-halo: .55; }
+body[data-theme^='parchmap'] .lamp { --lamp-halo: .4; }
+
+/* ---------- layers for the ambient effects ----------
+   .ambient       behind the story window, on the desk
+   .ambient-page  above the page, with very low opacity */
+
+.ambient, .ambient-page { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.ambient { z-index: 0; }
+.ambient-page { z-index: 2; }
+.ambient i, .ambient-page i { position: absolute; display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lamp-halo { animation: lamp-halo 5.3s ease-in-out infinite var(--amb-play, running); }
+  .lamp-glass { animation: lamp-glass 5.3s ease-in-out infinite var(--amb-play, running); }
+  .lamp-flame { animation: lamp-flame 3.7s ease-in-out infinite var(--amb-play, running); }
+  /* old machines don't fade, they switch */
+  body[data-theme^='dos-'] .lamp > i, body[data-theme='ega-rpg'] .lamp > i, body[data-theme='mac-classic'] .lamp > i { animation-timing-function: step-end; }
+
+  /* The current room: themes set --here-anim (only ever the outline) */
+  .map-room.here .room-box { animation: var(--here-anim, none); }
+  .map-room.map-new-here .room-box { animation: here-in 480ms ease-out both, var(--here-anim, none); }
+
+  /* Lectrote and Gargoyle: a gleam runs along the top edge of the page now and then */
+  body:is([data-theme^='lectrote'], [data-theme='gargoyle']) .ambient-page i {
+    display: block; top: 0; left: 0; width: 34%; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    animation: amb-gleam 14s ease-in-out 2s infinite var(--amb-play, running);
+  }
+
+  /* Sepia and papyrus: dust in the light beside the page */
+  body:is([data-theme='lectrote-sepia'], [data-theme='papyrus']) .ambient i {
+    display: block; inset: 0 0 -100% 0;
+    --mote: rgba(150, 95, 30, .5);
+    background:
+      radial-gradient(circle, var(--mote) 0 1px, transparent 2px) 12px 40px / 211px 263px,
+      radial-gradient(circle, var(--mote) 0 1.3px, transparent 2.3px) 90px 150px / 307px 331px;
+    animation: amb-dust 60s linear infinite var(--amb-play, running);
+  }
+  body[data-theme='papyrus'] .ambient i { --mote: rgba(255, 214, 140, .55); }
+  body:is([data-theme='lectrote-sepia'], [data-theme='papyrus']) .ambient i:nth-child(2) { left: 57px; opacity: .6; animation-duration: 97s; }
+  body:is([data-theme='lectrote-sepia'], [data-theme='papyrus']) .ambient i:nth-child(3) { display: none; }
+
+  /* Slate and the 16-bit console: twinkling stars around the page */
+  body:is([data-theme='lectrote-slate'], [data-theme='snes-rpg']) .ambient i {
+    display: block; inset: 0;
+    background:
+      radial-gradient(circle, #cfe0ff 0 .8px, transparent 1.6px) 21px 33px / 173px 197px,
+      radial-gradient(circle, #cfe0ff 0 .6px, transparent 1.4px) 88px 120px / 239px 281px;
+    opacity: .3;
+    animation: amb-twinkle 7s ease-in-out infinite var(--amb-play, running);
+  }
+  body:is([data-theme='lectrote-slate'], [data-theme='snes-rpg']) .ambient i:nth-child(2) { transform: translate(47px, 71px); animation-delay: -2.5s; animation-duration: 9s; }
+  body:is([data-theme='lectrote-slate'], [data-theme='snes-rpg']) .ambient i:nth-child(3) { transform: translate(-31px, 128px); animation-delay: -5s; animation-duration: 11s; }
+
+  /* Lamplight, parchment and papyrus: the light on the page breathes with a flame */
+  body:is([data-theme='gargoyle-night'], [data-theme='parchment'], [data-theme='papyrus']) .ambient-page i {
+    display: block; inset: -10%;
+    background: radial-gradient(ellipse at 12% 0, var(--candle), transparent 62%);
+    animation: amb-candle 7.3s ease-in-out infinite var(--amb-play, running);
+  }
+  body[data-theme='gargoyle-night'] { --candle: rgba(255, 176, 74, .15); }
+  /* no visible page edge in this style, so the light has to fade out before the sides */
+  body[data-theme='gargoyle-night'] .ambient-page i { inset: 0; background: radial-gradient(ellipse 50% 75% at 50% 0, var(--candle), transparent); }
+  body[data-theme='parchment'] { --candle: rgba(255, 160, 40, .2); }
+  body[data-theme='papyrus'] { --candle: rgba(255, 150, 40, .16); }
+
+  /* Parchmap: the marker sends out a slow ring, like a position on a web map */
+  body[data-theme^='parchmap'] .map-token-halo { animation: amb-ping 3.6s ease-out infinite var(--amb-play, running); }
+
+  /* MS-DOS and EGA: the outline of the current room switches between two palette colours */
+  body[data-theme='dos-blue'] { --here-anim: amb-palette 2.4s step-end infinite var(--amb-play, running); --here-alt: #ffffff; }
+  body[data-theme='dos-black'] { --here-anim: amb-palette 2.4s step-end infinite var(--amb-play, running); --here-alt: #555555; }
+  body[data-theme='ega-rpg'] { --here-anim: amb-palette 2.4s step-end infinite var(--amb-play, running); --here-alt: #ff5555; }
+
+  /* EGA: a glint jumps from rivet to rivet around the story window */
+  body[data-theme='ega-rpg'] .ambient-page { z-index: 5; }
+  body[data-theme='ega-rpg'] .ambient-page i {
+    display: block; left: 0; top: 0; width: 7px; height: 7px;
+    background: linear-gradient(#fff, #fff) center / 7px 1px no-repeat, linear-gradient(#fff, #fff) center / 1px 7px no-repeat;
+    animation: amb-rivets 12s step-end infinite var(--amb-play, running);
+  }
+
+  /* Classic Mac: marching ants around the current room, as around a selection */
+  body[data-theme='mac-classic'] { --here-anim: amb-ants 1.6s steps(8) infinite var(--amb-play, running); }
+  body[data-theme='mac-classic'] .map-room.here .room-box { stroke-dasharray: 4 4; }
+
+  /* Platinum: light glides over the pinstripes of the title bar */
+  body[data-theme='mac-platinum'] .frame-title { overflow: hidden; }
+  body[data-theme='mac-platinum'] .frame-title::after {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 30%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .8), transparent);
+    opacity: 0;
+    animation: amb-gleam 11s ease-in-out 2s infinite var(--amb-play, running);
+  }
+
+  /* Phosphor: the faint bright band of the refresh rolls down the tube */
+  body[data-theme^='crt-'] .ambient-page i {
+    display: block; left: 0; right: 0; top: 0; height: 100%;
+    background: linear-gradient(transparent 72%, var(--glow) 97%, transparent);
+    opacity: .16;
+    animation: amb-roll 11s linear infinite var(--amb-play, running);
+  }
+
+  /* 16-bit console: the pointing hand nudges, the current room cycles its palette */
+  body[data-theme='snes-rpg'] { --here-anim: amb-palette 2.4s steps(4) infinite var(--amb-play, running); --here-alt: #f89030; }
+  body[data-theme='snes-rpg'] .topnav button:hover::before { animation: amb-nudge .9s steps(2) infinite var(--amb-play, running); }
+}
+
+@keyframes amb-gleam { 0% { transform: translateX(-100%); opacity: 0; } 6% { opacity: .75; } 24% { opacity: .75; } 30%, 100% { transform: translateX(300%); opacity: 0; } }
+@keyframes amb-dust { to { transform: translateY(-50%); } }
+@keyframes amb-twinkle { 0%, 100% { opacity: .15; } 50% { opacity: .8; } }
+@keyframes amb-candle { 0%, 100% { opacity: .8; } 17% { opacity: .62; } 34% { opacity: 1; } 49% { opacity: .74; } 61% { opacity: .5; } 78% { opacity: .92; } }
+@keyframes amb-ping { 0% { transform: scale(.6); opacity: .5; } 70%, 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes amb-palette { 50% { stroke: var(--here-alt); } }
+@keyframes amb-ants { to { stroke-dashoffset: -16; } }
+@keyframes amb-roll { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+@keyframes amb-nudge { 50% { transform: translateX(3px); } }
+@keyframes amb-rivets {
+  0%, 100% { opacity: 0; }
+  8% { opacity: 1; }
+  12% { opacity: 0; left: calc(100% - 7px); }
+  33% { opacity: 1; left: calc(100% - 7px); top: 0; }
+  37% { opacity: 0; left: calc(100% - 7px); top: calc(100% - 7px); }
+  58% { opacity: 1; left: calc(100% - 7px); top: calc(100% - 7px); }
+  62% { opacity: 0; left: 0; top: calc(100% - 7px); }
+  83% { opacity: 1; left: 0; top: calc(100% - 7px); }
+  87% { opacity: 0; left: 0; top: calc(100% - 7px); }
+}

@@ -786,7 +786,7 @@ function showSettings() {
   body.appendChild(row(T('Spielfarben erlauben'), checkbox(s.gameColors, (v) => updateSettings({ gameColors: v })), T('Wenn das Spiel eigene Farben setzt, werden diese verwendet (wirkt ab dem nächsten Text).')))
   body.appendChild(row(T('Sanftes Scrollen'), checkbox(s.smoothScroll, (v) => updateSettings({ smoothScroll: v }))))
   body.appendChild(row(T('Autovervollständigung'), checkbox(s.autocomplete, (v) => updateSettings({ autocomplete: v })), T('Wörter aus dem Spieltext vorschlagen; Tab vervollständigt.')))
-  body.appendChild(row(T('Animationen'), checkbox(s.animations !== false, (v) => updateSettings({ animations: v })), T('Weiches Schreiben mit gleitendem Cursor, Kamerafahrten auf der Karte und sanfte Übergänge.')))
+  body.appendChild(row(T('Animationen'), checkbox(s.animations !== false, (v) => updateSettings({ animations: v })), T('Weiches Schreiben mit gleitendem Cursor, Kamerafahrten auf der Karte, sanfte Übergänge, die flackernde Laterne und kleine Bewegungen im Stil.')))
 
   body.appendChild(h('h3', '', T('Ton')))
   body.appendChild(row(T('Lautstärke der Spiele'), range(0, 100, 5, s.soundVolume ?? 80, (v) => (v ? `${v} %` : T('aus')), (v) => updateSettings({ soundVolume: v })), T('Für Spiele mit Musik oder Geräuschen (Blorb-Dateien mit AIFF, Ogg oder MP3).')))

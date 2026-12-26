@@ -480,9 +480,8 @@ body[data-theme='dos-black'] {
   --toast-fg: #000;
 }
 body[data-theme^='dos-'] #topbar { padding: 0 9px; gap: 18px; }
-body[data-theme^='dos-'] .brand-icon { display: none; }
+body[data-theme^='dos-'] .brand-icon { --lamp: #000; width: 16px; height: 16px; }
 body[data-theme^='dos-'] .brand { font-weight: normal; }
-body[data-theme^='dos-'] .brand-name::before { content: '≡ '; }
 body[data-theme^='dos-'] .topnav { gap: 18px; }
 body[data-theme^='dos-'] .topnav button { padding: 0 3px; height: 16px; line-height: 16px; }
 body[data-theme^='dos-'] .topnav button u { color: #aa0000; }
@@ -641,7 +640,7 @@ body[data-theme='mac-classic'] ::selection { color: #fff; }
 body[data-theme='mac-classic'] #library { background: transparent; }
 body[data-theme='mac-classic'] #topbar { border-bottom: 1px solid #000; padding: 0 10px; gap: 4px; }
 body[data-theme='mac-classic'] .brand-name { display: none; }
-body[data-theme='mac-classic'] .brand-icon { background: #000; width: 16px; height: 16px; margin-right: 8px; }
+body[data-theme='mac-classic'] .brand-icon { --lamp: #000; width: 16px; height: 16px; margin-right: 8px; }
 body[data-theme='mac-classic'] .topnav button { padding: 1px 10px; height: 20px; }
 body[data-theme='mac-classic'] .topnav button u { text-decoration: none; }
 body[data-theme='mac-classic'] .topnav button:hover { background: #000; color: #fff; }
@@ -701,7 +700,7 @@ body[data-theme='mac-classic'] .lib-thumb, body[data-theme='mac-classic'] .lib-c
 body[data-theme='mac-classic'] .lib-cover-big img { filter: grayscale(1) contrast(1.15); }
 body[data-theme='mac-classic'] .lib-thumb img { filter: grayscale(1) contrast(1.15); }
 body[data-theme='mac-classic'] .lib-welcome { border: 1px solid #000; background: #fff; box-shadow: 2px 2px 0 #000; border-radius: 0; }
-body[data-theme='mac-classic'] .lib-lantern { background: #000; }
+body[data-theme='mac-classic'] .lib-lantern { --lamp: #000; }
 body[data-theme='mac-classic'] .lib-tag, body[data-theme='mac-classic'] .lib-badge { border-radius: 0; border-color: #000; }
 body[data-theme='mac-classic'] .lib-stars { color: inherit; }
 body[data-theme='mac-classic'] .lib-detail, body[data-theme='mac-classic'] .lib-row { font-size: 12px; }
@@ -1080,7 +1079,7 @@ body[data-theme='ega-rpg'] {
 /* top bar: command line like the RPG's command list */
 body[data-theme='ega-rpg'] #topbar { border-bottom: 0; box-shadow: 0 2px 0 var(--ega-frame), 0 4px 0 #000, 0 6px 0 var(--ega-frame); margin-bottom: 6px; padding: 0 14px; gap: 20px; }
 body[data-theme='ega-rpg'] .brand { font-weight: normal; color: #ffff55; }
-body[data-theme='ega-rpg'] .brand-icon { background: #ffff55; width: 16px; height: 16px; image-rendering: pixelated; }
+body[data-theme='ega-rpg'] .brand-icon { --lamp: #aa5500; width: 16px; height: 16px; image-rendering: pixelated; }
 body[data-theme='ega-rpg'] .topnav { gap: 6px; }
 body[data-theme='ega-rpg'] .topnav button { padding: 0 6px; height: 20px; line-height: 20px; color: #aaaaaa; }
 body[data-theme='ega-rpg'] .topnav button u { color: #ffffff; }
@@ -1298,7 +1297,7 @@ body[data-theme='papyrus'] {
 body[data-theme='papyrus'] #game, body[data-theme='papyrus'] #library { background: var(--pap-wood); }
 body[data-theme='papyrus'] #topbar { background: linear-gradient(#45291a, #321d10); border-bottom: 1px solid #1c1008; }
 body[data-theme='papyrus'] .brand { font-family: 'EB Garamond', serif; font-size: 16px; letter-spacing: .04em; color: #e9c98a; }
-body[data-theme='papyrus'] .brand-icon { background: #d9a648; }
+body[data-theme='papyrus'] .brand-icon { --lamp: #d9a648; }
 body[data-theme='papyrus'] .topnav button { font-family: 'EB Garamond', serif; font-size: 15px; }
 
 /* the sheet */
@@ -1484,7 +1483,7 @@ body[data-theme='snes-rpg'] {
 body[data-theme='snes-rpg'] #game, body[data-theme='snes-rpg'] #library { background: var(--snes-desk); }
 body[data-theme='snes-rpg'] #topbar { background: var(--snes-win); box-shadow: var(--snes-frame); margin: 6px 6px 4px; border-radius: 8px; padding: 0 14px; }
 body[data-theme='snes-rpg'] .brand { font-weight: normal; color: #f8d030; }
-body[data-theme='snes-rpg'] .brand-icon { background: #f8d030; }
+body[data-theme='snes-rpg'] .brand-icon { --lamp: #f8d030; }
 body[data-theme='snes-rpg'] .topnav button { padding: 0 8px 0 18px; height: 22px; line-height: 22px; position: relative; border-radius: 0; }
 body[data-theme='snes-rpg'] .topnav button:hover { background: transparent; color: #f8d030; }
 body[data-theme='snes-rpg'] .topnav button:hover::before { content: '\25B6'; position: absolute; left: 2px; color: #f8f8f8; }

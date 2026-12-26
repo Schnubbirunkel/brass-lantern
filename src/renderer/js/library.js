@@ -158,7 +158,9 @@ export class LibraryView {
 
   emptyState() {
     const box = h('div', 'lib-welcome')
-    box.appendChild(h('div', 'lib-lantern'))
+    const lamp = h('div', 'lib-lantern lamp')
+    for (const part of ['halo', 'glass', 'flame', 'frame']) lamp.appendChild(h('i', `lamp-${part}`))
+    box.appendChild(lamp)
     box.appendChild(h('h2', '', T('Willkommen bei Brass Lantern')))
     box.appendChild(h('p', '', T('Wähle den Ordner, in dem deine Textadventures liegen. Brass Lantern liest ihn ein und holt Titelbilder, Beschreibungen und Bewertungen von der Interactive Fiction Database (IFDB).')))
     const b = h('button', 'btn primary', T('Spieleordner wählen …'))

@@ -48,12 +48,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
-.brand-icon {
-  width: 18px; height: 18px;
-  background: var(--accent);
-  -webkit-mask: url('../img/lantern.svg') center / contain no-repeat;
-  mask: url('../img/lantern.svg') center / contain no-repeat;
-}
+.brand-icon { width: 22px; height: 22px; flex: none; }
 
 .topnav { display: flex; gap: 2px; }
 .topnav button {
@@ -475,9 +470,6 @@ body.no-autocomplete #suggest { display: none; }
 .lib-welcome p { line-height: 1.5; opacity: .85; }
 .lib-lantern {
   width: 76px; height: 76px; margin: 0 auto;
-  background: var(--accent);
-  -webkit-mask: url('../img/lantern.svg') center / contain no-repeat;
-  mask: url('../img/lantern.svg') center / contain no-repeat;
 }
 .lib-formats { font-size: 12px; opacity: .6 !important; margin-top: 18px; }
 

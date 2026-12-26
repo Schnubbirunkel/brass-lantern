@@ -7,8 +7,8 @@ export default async function ({ page, app, root, sleep }) {
   fs.mkdirSync(dir, { recursive: true })
   const shot = (n, name) => page.screenshot({ path: `${dir}/${lang}_${n}_${name}.png` })
   const type = async (c) => { await page.waitForSelector('.line-input', { timeout: 8000 }); await page.fill('.line-input', c); await page.press('.line-input', 'Enter'); await sleep(400) }
-  // Hide the blinking caret so screenshots don't change on every run
-  await page.addStyleTag({ content: '* { caret-color: transparent !important; } .char-hint { animation: none !important; }' })
+  // Hide the blinking caret and hold the ambient animations so screenshots don't change on every run
+  await page.addStyleTag({ content: '* { caret-color: transparent !important; } .char-hint { animation: none !important; } body { --amb-play: paused; }' })
 
   // 1 – Library (wait for the IFDB sync, if any)
   for (let i = 0; i < 40; i++) {
