@@ -27,21 +27,71 @@ function h(tag, cls, text) {
   return e
 }
 
-function wrap(name, max = 17) {
-  const words = name.split(/\s+/)
+// Room names: text area inside the box, and the smallest font size they may shrink to
+const NAME_PAD_X = 6
+const NAME_PAD_Y = 3
+const NAME_MIN_SIZE = 7
+const NAME_SPLIT_SIZE = 9 // from here on, split overlong words rather than shrink further
+const NAME_LEADING = 1.12
+
+// Text widths, measured at 100px and scaled. A canvas also works while the map is hidden.
+const measureCtx = document.createElement('canvas').getContext('2d')
+const widthCache = new Map()
+function textWidth(text, font) {
+  const key = `${font.weight} ${font.style} ${font.family}|${text}`
+  let w = widthCache.get(key)
+  if (w === undefined) {
+    measureCtx.font = `${font.style} ${font.weight} 100px ${font.family}`
+    w = measureCtx.measureText(text).width / 100
+    if (widthCache.size > 5000) widthCache.clear()
+    widthCache.set(key, w)
+  }
+  return w * font.size
+}
+
+// Breaks a name into lines of at most maxW; null if a single word is wider than that.
+// With `force`, such words are split instead.
+function wrapName(name, maxW, font, force = false) {
   const lines = []
   let line = ''
-  for (const w of words) {
-    if (!line) line = w
-    else if ((line + ' ' + w).length <= max) line += ' ' + w
-    else { lines.push(line); line = w }
+  for (const word of name.trim().split(/\s+/)) {
+    // Long compounds may also break after a hyphen or slash
+    word.split(/(?<=[^-/][-/])(?=[^-/])/).forEach((part, i) => {
+      const joined = line + (i || !line ? '' : ' ') + part
+      if (textWidth(joined, font) <= maxW) { line = joined; return }
+      if (line) lines.push(line)
+      line = part
+      if (!force) return
+      while (textWidth(line, font) > maxW) {
+        const chars = [...line]
+        let n = chars.length - 1
+        while (n > 1 && textWidth(chars.slice(0, n).join(''), font) > maxW) n--
+        if (n < 1) break
+        lines.push(chars.slice(0, n).join(''))
+        line = chars.slice(n).join('')
+      }
+    })
   }
   if (line) lines.push(line)
-  if (lines.length > 3) {
-    lines.length = 3
-    lines[2] = lines[2].slice(0, max - 1) + '…'
+  return force || lines.every(l => textWidth(l, font) <= maxW) ? lines : null
+}
+
+// Finds the largest font size (up to the theme's) at which the whole name fits into maxW x maxH
+function fitName(name, maxW, maxH, font) {
+  for (let size = font.size; size >= NAME_MIN_SIZE; size -= 0.5) {
+    const lines = wrapName(name, maxW, { ...font, size }, size <= NAME_SPLIT_SIZE)
+    if (lines && lines.length * size * NAME_LEADING <= maxH) return { lines, size }
   }
-  return lines.map(l => (l.length > max + 2 ? l.slice(0, max + 1) + '…' : l))
+  const small = { ...font, size: Math.min(font.size, NAME_MIN_SIZE) }
+  const lines = wrapName(name, maxW, small, true)
+  const max = Math.max(1, Math.floor(maxH / (small.size * NAME_LEADING)))
+  if (lines.length > max) {
+    lines.length = max
+    let last = [...lines[max - 1]]
+    while (last.length && textWidth(last.join('') + '…', small) > maxW) last.pop()
+    lines[max - 1] = last.join('').trimEnd() + '…'
+  }
+  return { lines, size: small.size }
 }
 
 const IS_MAC = /Mac/.test(navigator.platform)
@@ -64,6 +114,8 @@ export class MapView {
     this.followZ = true
     this.selected = null
     this.build()
+    // Theme fonts load on first use: fit the room names again with the real widths
+    document.fonts.addEventListener('loadingdone', () => { widthCache.clear(); this.render() })
   }
 
   get map() { return this.opts.map() }
@@ -360,13 +412,6 @@ export class MapView {
     g = svg('g', { class: 'room-inner' }, outer)
     svg('rect', { x: -BOX_W / 2 + 3, y: -BOX_H / 2 + 3, width: BOX_W, height: BOX_H, class: 'room-shadow' }, g)
     svg('rect', { x: -BOX_W / 2, y: -BOX_H / 2, width: BOX_W, height: BOX_H, class: 'room-box' }, g)
-    const lines = wrap(r.name)
-    const lh = 13
-    const y0 = -((lines.length - 1) * lh) / 2 + 4
-    lines.forEach((l, i) => {
-      const t = svg('text', { x: 0, y: y0 + i * lh, class: 'room-name', 'text-anchor': 'middle' }, g)
-      t.textContent = l
-    })
     if (r.notes && r.notes.trim()) {
       const n = svg('text', { x: -BOX_W / 2 + 6, y: -BOX_H / 2 + 12, class: 'room-note' }, g)
       n.textContent = '✎'
@@ -381,8 +426,28 @@ export class MapView {
       const m = svg('text', { x: BOX_W / 2 - 5, y: -BOX_H / 2 + 12, class: 'room-marks', 'text-anchor': 'end' }, g)
       m.textContent = marks.join('')
     }
+    this.drawName(g, r.name, marks.length || (r.notes && r.notes.trim()))
     svg('title', {}, outer).textContent = `${r.name}${r.notes ? '\n\n' + r.notes : ''}\n\n${T('Doppelklick: hingehen · Rechtsklick: Optionen')}`
     return outer
+  }
+
+  // Writes the name into the room box: wrapped, and smaller if it wouldn't fit otherwise.
+  // Several lines stay below the symbols (note, exits) in the upper corners.
+  drawName(g, name, symbols) {
+    const probe = svg('text', { class: 'room-name' }, g)
+    const cs = getComputedStyle(probe)
+    const font = { size: parseFloat(cs.fontSize) || 11.5, family: cs.fontFamily, weight: cs.fontWeight, style: cs.fontStyle }
+    probe.remove()
+    const top = symbols ? 14 : NAME_PAD_Y
+    const { lines, size } = fitName(name, BOX_W - 2 * NAME_PAD_X, BOX_H - top - NAME_PAD_Y, font)
+    const lh = size * NAME_LEADING
+    const height = lines.length * lh
+    const y0 = Math.max(-height / 2, -BOX_H / 2 + top)
+    lines.forEach((l, i) => {
+      const t = svg('text', { x: 0, y: y0 + (i + 0.5) * lh + size * 0.34, class: 'room-name', 'text-anchor': 'middle' }, g)
+      t.style.fontSize = `${size}px`
+      t.textContent = l
+    })
   }
 
   // ---------- transform ----------
@@ -765,6 +830,12 @@ export class MapView {
     clone.setAttribute('width', maxX - minX)
     clone.setAttribute('height', maxY - minY)
     clone.setAttribute('viewBox', `0 0 ${maxX - minX} ${maxY - minY}`)
+    // The theme's font may be missing where the file is opened: keep every line at its width
+    const shown = this.svg.querySelectorAll('.room-name')
+    clone.querySelectorAll('.room-name').forEach((t, i) => {
+      const w = shown[i].getComputedTextLength()
+      if (w) { t.setAttribute('textLength', w.toFixed(1)); t.setAttribute('lengthAdjust', 'spacingAndGlyphs') }
+    })
     const cs = getComputedStyle(this.root)
     const v = (n) => cs.getPropertyValue(n).trim()
     const style = document.createElementNS(NS, 'style')
@@ -777,8 +848,8 @@ export class MapView {
       .room-box { fill: ${v('--room-bg')}; stroke: ${v('--room-border')}; stroke-width: 2; }
       .room-shadow { fill: ${v('--room-shadow')}; }
       .here .room-box { fill: ${v('--room-here-bg')}; }
-      .room-name { fill: ${v('--room-fg')}; font-size: 11.5px; }
-      .here .room-name { fill: ${v('--room-here-fg')}; }
+      .room-name { fill: ${v('--room-fg')}; font-family: ${v('--font-map') || v('--font-ui')}; }
+      .here .room-name { fill: ${v('--room-here-fg')}; font-weight: 600; }
       .room-note, .room-marks, .map-stub-label, .map-edge-label { fill: ${v('--map-muted')}; font-size: 10px; }
       .room-here-dot { fill: ${v('--accent')}; }
     `

@@ -14,6 +14,7 @@ xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/savemap.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/regressions.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/dragstatus.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/minimap.mjs
+xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/roomnames.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/sound.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/anim.mjs
 xvfb-run -a -s "-screen 0 1400x900x24" node test/run.mjs test/magnetic.mjs
